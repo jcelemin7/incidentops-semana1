@@ -4,9 +4,7 @@
 
 **Fecha**: 2026-11-24
 
-**Modelos Utilizados en Codex (Plan/Razonamiento vs. Build/Implementación)**: No se registró el identificador del modelo utilizado. Codex se empleó durante ambas fases; no se registró alternancia de modelos ni un experimento comparativo de velocidad o costo.
-
-**Adaptación de entorno**: El desarrollo y la redacción asistida se realizaron con Codex. Las referencias `/speckit.*` identifican las etapas del flujo, ejecutadas mediante las skills `speckit-*` de `.agents/skills/`.
+**Modelos Utilizados en Codex (Plan/Razonamiento vs. Build/Implementación)**: Familia GPT-6, confirmada para esta sesión de Codex; el identificador exacto de la variante no está disponible. Codex se empleó durante ambas fases; no se registró alternancia de modelos ni un experimento comparativo de velocidad o costo.
 
 ---
 

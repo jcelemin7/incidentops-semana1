@@ -327,3 +327,7 @@ Por solicitud del usuario se alineó la bitácora con la plantilla requerida: t�
 
 Validación documental: cuatro secciones principales, dos subsecciones de features, campos y rótulos requeridos, Markdown y diff sin errores. Se compararon los nueve bloques de evidencia mediante SHA-256: permanecen idénticos, incluidas la salida completa de 122 pruebas, Ruff, CLI y Docker. No se modificó código ni se repitieron pruebas funcionales por este ajuste editorial.
 
+## Identificación del modelo en la bitácora — 2026-11-24
+
+Se precisó el campo de modelos con la familia GPT-6 confirmada para esta sesión de Codex, indicando que el identificador exacto de la variante no está disponible. Se conservó la distinción entre modelo y entorno y la ausencia de una comparación documentada entre modelos. Se retiró la nota independiente de adaptación de entorno: la plantilla solicita los modelos utilizados, pero no exige esa nota adicional. La referencia a Codex permanece en los campos y explicaciones pertinentes. Validación documental y conservación de los nueve bloques de evidencia; sin cambios de código.
+
