@@ -28,7 +28,7 @@ Las siguientes restricciones se fijaron antes del diseño; no se presentan como 
 - **Identidad y fechas:** se mantiene INSERT estricto, sin upsert destructivo, y texto ISO 8601 con offset. Cambiar el motor no autoriza cambiar reglas de H003.
 - **Operación:** dos servicios separados, volumen persistente, aplicación condicionada a salud de la base y publicación solo en loopback. Credenciales fuera de Git.
 - **Límites y recuperación:** conexión y consulta PostgreSQL con espera finita de tres segundos cada una. Se descarta una conexión propia fallida para reconectar posteriormente; nunca se repiten escrituras automáticamente.
-- **Evidencia:** configuración Compose válida y dobles aprobados no certifican SQL PostgreSQL ni persistencia real. Docker estaba inactivo y la integración queda pendiente hasta ejecutarla.
+- **Evidencia:** configuración Compose válida y dobles aprobados no certifican SQL PostgreSQL ni persistencia real. Docker estaba inactivo al especificar; después de su activación se ejecutó la integración y su evidencia se añadió a la sección 4.
 
 El análisis previo verificó FR-001–FR-007, NFR-001–NFR-004 y SC-001–SC-004 contra plan y tareas, sin conflictos bloqueantes. La checklist documental estaba completa antes de implementar. Las primeras ocho pruebas fallaron; tras salud, siete pasaron y quedaron pendientes selección, adaptador y Compose. El cierre local aprobó 122 pruebas acumuladas.
 
@@ -301,7 +301,7 @@ volumes:
     name: incidentops_incidentops-data
 ```
 
-### Motor Docker e integración pendiente
+### Comprobación inicial sin motor Docker
 
 `docker version --format '{{.Server.Version}}'` (salida 1):
 
@@ -310,4 +310,98 @@ volumes:
 failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: El sistema no puede encontrar el archivo especificado.
 ```
 
-No se ejecutaron build, arranque, SQL real PostgreSQL ni persistencia tras reinicio. T012 permanece pendiente. Los dobles verifican el contrato del adaptador; los 122 PASSED no acreditan esa integración. La comprobación operativa reproducible queda en `specs/004-postgres-container-runtime/quickstart.md`.
+En esa primera comprobación no se ejecutaron build, arranque, SQL real PostgreSQL ni persistencia tras reinicio; T012 quedó pendiente. Los 122 PASSED acreditan aceptación local. Tras activar Docker se ejecutó la integración siguiente, que cierra T012 con evidencia independiente. La guía reproducible permanece en `specs/004-postgres-container-runtime/quickstart.md`.
+
+### Integración real PostgreSQL y contenedores — 2026-11-24
+
+El usuario activó Docker Desktop. Se creó `.env` ignorado con una clave aleatoria local que no se imprime ni versiona. Motor Docker 29.8.1, PostgreSQL 16.13 y Python 3.12.16. No se modificaron otros proyectos Docker existentes.
+
+`docker compose up -d --build --wait --wait-timeout 120` finalizó con salida 0. Extracto de su salida real:
+
+```text
+#13 0.314 Using CPython 3.12.16 interpreter at: /usr/local/bin/python3
+#13 0.317 Resolved 44 packages in 0.78ms
+ Image incidentops-api Built
+ Container incidentops-db-1 Healthy
+ Container incidentops-api-1 Healthy
+```
+
+La comprobación posterior ejecutó operaciones reales REST y CLI contra la misma base: alta, aviso de equivalencia, conflicto 409/CLI 1 sin sobrescritura, rechazo de INSERT repetido directamente en el adaptador y SLA de 120 minutos. El resumen excluyó resueltos y conservó el título original. Durante una interrupción controlada de db, salud respondió 503/CLI 1 y triaje continuó con 200. Se recuperó la conexión al iniciar db; reiniciar y luego recrear ambos contenedores conservó los incidentes mediante el volumen persistente. T012 queda completada sin cambios adicionales de código.
+
+Transcripción de la comprobación integrada:
+
+```text
+Integration against real PostgreSQL in the IncidentOps Compose project
+$ docker compose ps --format table {{.Service}}	{{.State}}	{{.Health}}
+SERVICE   STATE     <no value>
+api       running   healthy
+db        running   healthy
+exit=0
+{"method": "GET", "path": "/health", "http": 200, "body": {"status": "ok", "database": "connected"}}
+$ docker compose exec -T api uv run --no-sync incidentops health
+{"status": "ok", "database": "connected"}
+exit=0
+{"method": "POST", "path": "/api/v1/incidents", "http": 201, "body": {"incident_id": "INC-RUNTIME-90BA2491", "severity": "P2", "component": "reporting-api", "rationale": "Degradaci\u00f3n de rendimiento sin evidencia de ca\u00edda: P2.", "recommended_team": "Backend-Core", "duplicate_group_key": "reporting-api:slow-response", "title": "Runtime persistence", "status": "OPEN", "created_at": "2026-11-06T17:00:00-05:00", "resolved_at": null, "is_duplicate": false, "duplicate_of": []}}
+$ docker compose exec -T api uv run --no-sync incidentops create --incident-id INC-RUNTIME-90BA2491-DUP --title Equivalent --text El reporte tarda varios segundos --created-at 2026-11-06T17:00:00-05:00
+{"incident_id": "INC-RUNTIME-90BA2491-DUP", "title": "Equivalent", "component": "reporting-api", "severity": "P2", "status": "OPEN", "created_at": "2026-11-06T17:00:00-05:00", "resolved_at": null, "rationale": "Degradaci\u00f3n de rendimiento sin evidencia de ca\u00edda: P2.", "recommended_team": "Backend-Core", "duplicate_group_key": "reporting-api:slow-response", "is_duplicate": true, "duplicate_of": ["INC-RUNTIME-90BA2491"]}
+exit=0
+{"method": "POST", "path": "/api/v1/incidents", "http": 409, "body": {"error": {"code": "INCIDENT_ALREADY_EXISTS", "message": "Ya existe un incidente con ese identificador.", "details": [{"field": "incident_id", "message": "Ya existe un incidente con ese identificador."}]}}}
+$ docker compose exec -T api uv run --no-sync incidentops create --incident-id INC-RUNTIME-90BA2491 --title Must not replace original --text Reporte
+Ya existe un incidente con ese identificador.
+exit=1
+{"method": "GET", "path": "/api/v1/incidents/INC-RUNTIME-90BA2491/sla?reference_time=2026-11-09T09%3A00%3A00-05%3A00", "http": 200, "body": {"incident_id": "INC-RUNTIME-90BA2491", "severity": "P2", "elapsed_minutes": 120, "allowed_minutes": 480, "remaining_minutes": 360, "is_breached": false, "requires_escalation": false}}
+$ docker compose exec -T api uv run --no-sync incidentops sla --incident-id INC-RUNTIME-90BA2491 --reference-time 2026-11-09T09:00:00-05:00
+{"incident_id": "INC-RUNTIME-90BA2491", "severity": "P2", "elapsed_minutes": 120, "allowed_minutes": 480, "remaining_minutes": 360, "is_breached": false, "requires_escalation": false}
+exit=0
+{"method": "POST", "path": "/api/v1/incidents", "http": 201, "body": {"incident_id": "INC-RUNTIME-90BA2491-CLOSED", "severity": "P2", "component": "reporting-api", "rationale": "Degradaci\u00f3n de rendimiento sin evidencia de ca\u00edda: P2.", "recommended_team": "Backend-Core", "duplicate_group_key": "reporting-api:slow-response", "title": "Resolved", "status": "RESOLVED", "created_at": "2026-11-06T17:00:00-05:00", "resolved_at": "2026-11-09T10:00:00-05:00", "is_duplicate": true, "duplicate_of": ["INC-RUNTIME-90BA2491", "INC-RUNTIME-90BA2491-DUP"]}}
+{"method": "GET", "path": "/api/v1/incidents/summary?component=reporting-api&reference_time=2026-11-09T09%3A00%3A00-05%3A00", "http": 200, "body": {"reference_time": "2026-11-09T09:00:00-05:00", "total_active": 2, "breached_count": 0, "incidents": [{"incident_id": "INC-RUNTIME-90BA2491", "title": "Runtime persistence", "component": "reporting-api", "severity": "P2", "status": "OPEN", "elapsed_minutes": 120, "allowed_minutes": 480, "remaining_minutes": 360, "is_breached": false, "requires_escalation": false}, {"incident_id": "INC-RUNTIME-90BA2491-DUP", "title": "Equivalent", "component": "reporting-api", "severity": "P2", "status": "OPEN", "elapsed_minutes": 120, "allowed_minutes": 480, "remaining_minutes": 360, "is_breached": false, "requires_escalation": false}]}}
+Direct PostgreSQL INSERT conflict rejected; original preserved
+$ docker compose stop db
+Container incidentops-db-1 Stopping
+ Container incidentops-db-1 Stopped
+exit=0
+{"method": "GET", "path": "/health", "http": 503, "body": {"status": "error", "database": "unavailable"}}
+$ docker compose exec -T api uv run --no-sync incidentops health
+{"status": "error", "database": "unavailable"}
+exit=1
+{"method": "POST", "path": "/triage", "http": 200, "body": {"incident_id": "INC-NO-DB", "severity": "P2", "component": "reporting-api", "rationale": "Evidencia insuficiente para clasificaci\u00f3n definitiva; validar manualmente (P2 provisional).", "recommended_team": "Backend-Core", "duplicate_group_key": "reporting-api:needs-review-203046813a"}}
+$ docker compose start db
+Container incidentops-db-1 Starting
+ Container incidentops-db-1 Started
+exit=0
+HTTP health recovered: 200 ok/connected
+{"method": "GET", "path": "/api/v1/incidents/INC-RUNTIME-90BA2491/sla?reference_time=2026-11-09T09%3A00%3A00-05%3A00", "http": 200, "body": {"incident_id": "INC-RUNTIME-90BA2491", "severity": "P2", "elapsed_minutes": 120, "allowed_minutes": 480, "remaining_minutes": 360, "is_breached": false, "requires_escalation": false}}
+$ docker compose restart
+Container incidentops-db-1 Restarting
+ Container incidentops-api-1 Restarting
+ Container incidentops-db-1 Started
+ Container incidentops-api-1 Started
+exit=0
+HTTP health recovered: 200 ok/connected
+{"method": "GET", "path": "/api/v1/incidents/INC-RUNTIME-90BA2491/sla?reference_time=2026-11-09T09%3A00%3A00-05%3A00", "http": 200, "body": {"incident_id": "INC-RUNTIME-90BA2491", "severity": "P2", "elapsed_minutes": 120, "allowed_minutes": 480, "remaining_minutes": 360, "is_breached": false, "requires_escalation": false}}
+$ docker compose up -d --force-recreate --wait --wait-timeout 120
+Container incidentops-db-1 Recreate
+ Container incidentops-db-1 Recreated
+ Container incidentops-api-1 Recreate
+ Container incidentops-api-1 Recreated
+ Container incidentops-db-1 Starting
+ Container incidentops-db-1 Started
+ Container incidentops-db-1 Waiting
+ Container incidentops-db-1 Healthy
+ Container incidentops-api-1 Starting
+ Container incidentops-api-1 Started
+ Container incidentops-db-1 Waiting
+ Container incidentops-api-1 Waiting
+ Container incidentops-db-1 Healthy
+ Container incidentops-api-1 Healthy
+exit=0
+HTTP health recovered: 200 ok/connected
+{"method": "GET", "path": "/api/v1/incidents/INC-RUNTIME-90BA2491/sla?reference_time=2026-11-09T09%3A00%3A00-05%3A00", "http": 200, "body": {"incident_id": "INC-RUNTIME-90BA2491", "severity": "P2", "elapsed_minutes": 120, "allowed_minutes": 480, "remaining_minutes": 360, "is_breached": false, "requires_escalation": false}}
+{"method": "GET", "path": "/api/v1/incidents/summary?component=reporting-api&reference_time=2026-11-09T09%3A00%3A00-05%3A00", "http": 200, "body": {"reference_time": "2026-11-09T09:00:00-05:00", "total_active": 2, "breached_count": 0, "incidents": [{"incident_id": "INC-RUNTIME-90BA2491", "title": "Runtime persistence", "component": "reporting-api", "severity": "P2", "status": "OPEN", "elapsed_minutes": 120, "allowed_minutes": 480, "remaining_minutes": 360, "is_breached": false, "requires_escalation": false}, {"incident_id": "INC-RUNTIME-90BA2491-DUP", "title": "Equivalent", "component": "reporting-api", "severity": "P2", "status": "OPEN", "elapsed_minutes": 120, "allowed_minutes": 480, "remaining_minutes": 360, "is_breached": false, "requires_escalation": false}]}}
+$ docker compose ps --format table {{.Service}}	{{.State}}	{{.Health}}
+SERVICE   STATE     <no value>
+api       running   healthy
+db        running   healthy
+exit=0
+PASS: real SQL, REST/CLI parity, duplicates, strict identity, SLA, outage/recovery, restart and persistent volume after container recreation
+```

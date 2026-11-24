@@ -311,3 +311,13 @@ Dockerfile usa Python 3.12-slim y uv 0.12.9; Compose define api y db PostgreSQL 
 
 README y AGENTS documentan operación y límites. SDD_LOG.md contiene el análisis del proceso realmente realizado, sin atribuir alternancia ni mediciones de modelos inexistentes. Se prepara el registro en Git; la publicación solo se informa después de verificar el remoto.
 
+## H004: integración real completada — 2026-11-24
+
+El usuario confirmó Docker Desktop activo. Se verificó motor 29.8.1 y se inició exclusivamente el proyecto Compose IncidentOps, conservando los demás proyectos existentes. Se generó `.env` ignorado con secreto aleatorio local, sin mostrar su valor. `docker compose config -q` y `docker compose up -d --build --wait --wait-timeout 120` finalizaron con salida 0. La imagen ejecuta Python 3.12.16 y la base PostgreSQL 16.13; api y db quedaron healthy.
+
+La integración contra PostgreSQL real verificó creación REST 201 y CLI, detección de equivalentes abiertos, conflicto 409/CLI 1 y rechazo de INSERT repetido directamente por el adaptador. No se alteró el título original. REST y CLI devolvieron los mismos 120 minutos consumidos y 360 restantes para el incidente P2. El resumen filtró componente y excluyó el incidente RESOLVED.
+
+Se detuvo únicamente db de IncidentOps: salud respondió HTTP 503 y CLI 1, mientras el triaje sin persistencia mantuvo HTTP 200. Al iniciar db, la API recuperó su conexión y consultó el mismo incidente. Se reiniciaron ambos servicios y se recrearon ambos contenedores manteniendo el volumen; identidad, título y SLA permanecieron. El script de comprobación terminó con salida 0 y los dos servicios saludables.
+
+Se cerró T012 y se sincronizaron estados de especificación, plan, Constitución y SDD_LOG.md, incluyendo transcripción real sin credenciales. No fue necesario cambiar código ni repetir la suite local de 122 pruebas previamente aprobada; esta evidencia valida adicionalmente la integración. Los contenedores quedan disponibles en `http://127.0.0.1:8000` con datos sintéticos de comprobación. El commit anterior a55a15d ya estaba publicado y verificado en origin/main; esta entrada registra el cierre operativo posterior.
+

@@ -2,7 +2,7 @@
 
 **Feature Branch**: main; directorio independiente 004-postgres-container-runtime.
 **Created**: 2026-11-24
-**Status**: Implementado y verificado localmente el 2026-11-24; integración real pendiente de motor Docker.
+**Status**: Implementado y verificado localmente y con PostgreSQL en contenedores el 2026-11-24.
 **Input**: Ejecutar el servicio con almacenamiento relacional dedicado y comprobar conectividad operativa real.
 **Prerequisite**: ADR-004 aceptado y Constitución 2.0.0 vigente.
 
@@ -11,7 +11,7 @@
 ### Session 2026-11-24
 
 - La selección dual, el modo local sin servidor y la topología de dos servicios están definidos por ADR-004.
-- No se detectan ambigüedades críticas adicionales. El motor Docker no está disponible todavía; se distinguirá validación de configuración de ejecución real.
+- No se detectaron ambigüedades críticas adicionales. Al especificar no estaba disponible el motor Docker; su activación posterior permitió verificar por separado configuración e integración real, registrada en SDD_LOG.md.
 
 ## User Scenarios & Testing *(mandatory)*
 

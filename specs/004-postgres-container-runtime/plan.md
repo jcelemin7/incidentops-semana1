@@ -45,4 +45,4 @@ Sin excepciones constitucionales. Dos motores requieren pruebas de paridad y una
 
 ## Validation
 
-Ruff: All checks passed! Aceptación local: 122 passed, 1 warning (111 regresiones y 11 H004). Compose config valida sin daemon. La integración de contenedores y SQL PostgreSQL real permanece pendiente en T012; no se infiere de los dobles.
+Ruff: All checks passed! Aceptación local: 122 passed, 1 warning (111 regresiones y 11 H004). Compose config valida sin daemon. T012 completada con motor activo: construcción y arranque, SQL PostgreSQL real, paridad REST/CLI, duplicados, conflicto, SLA, fallo y recuperación de salud y conservación de datos tras reinicio y recreación de contenedores. La evidencia de integración se registra separada de los dobles en SDD_LOG.md.

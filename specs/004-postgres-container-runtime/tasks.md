@@ -33,7 +33,7 @@
 
 - [x] T010 [US3] Añadir validación Compose en `tests/test_spec_004_runtime_health.py`; comprobar RuntimeConfiguration.services y RuntimeConfiguration.credentials sin revelar secretos.
 - [x] T011 [US3] Crear `Dockerfile`, `docker-compose.yml`, `.dockerignore` y `.env.example`; actualizar `.gitignore` conforme a RuntimeConfiguration.services y RuntimeConfiguration.credentials.
-- [ ] T012 [US3] Validar `docker compose config -q` y ejecutar, con motor disponible, construcción, salud, registro y persistencia tras reiniciar; registrar evidencia en `CONTEXT_LOG.md`.
+- [x] T012 [US3] Validar `docker compose config -q` y ejecutar, con motor disponible, construcción, salud, registro y persistencia tras reiniciar; registrar evidencia en `CONTEXT_LOG.md`.
 
 ## Phase 6: Polish
 
@@ -43,4 +43,4 @@
 
 T001 → T002 → US1 → US2 → US3 → T013. En cada historia, escribir y ejecutar pruebas antes de implementar. No se marcan tareas paralelas porque comparten archivos. La integración de T012 requiere motor; su ausencia se registra expresamente sin declarar SQL PostgreSQL validado.
 
-T012: Compose config aprobado con salida 0. Build, salud PostgreSQL y persistencia reales pendientes por motor Docker inactivo.
+T012 completada el 2026-11-24: Compose config, build y arranque saludables; registro REST/CLI, duplicados, conflicto sin sobrescritura, SLA de 120 minutos, fallo y recuperación de salud, reinicio y recreación de contenedores conservando el volumen. Evidencia real en SDD_LOG.md.
