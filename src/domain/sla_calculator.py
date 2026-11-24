@@ -1,14 +1,23 @@
 """Cálculo determinista de SLA: tiempo 24/7 o minutos laborales L–V 08:00–18:00.
 
-Las fechas deben ser ambas naïve (zona local de la operación) o ambas aware.
-Si incluyen zona, la de creación define el calendario laboral y la fecha final
-se convierte a esa zona. Los festivos no están contemplados por el enunciado.
+Las fechas naïve representan hora de Colombia (UTC-05:00). Las fechas aware
+conservan su instante; la zona de creación define el calendario laboral y la
+fecha final se convierte a esa zona. No se excluyen festivos.
 """
 
 from datetime import datetime, time, timedelta, timezone
 from typing import Dict
 
-from src.domain.models import Incident, SLAEvaluation, SLARule, SeverityLevel
+from src.domain.models import Incident, SeverityLevel, SLAEvaluation, SLARule
+
+OPERATIONAL_TIMEZONE = timezone(timedelta(hours=-5), name="UTC-05:00")
+
+
+def normalize_datetime(value: datetime) -> datetime:
+    """Explicita Colombia para fechas sin zona sin cambiar instantes aware."""
+    if value.tzinfo is None or value.utcoffset() is None:
+        return value.replace(tzinfo=OPERATIONAL_TIMEZONE)
+    return value
 
 SLA_POLICY_TABLE: Dict[SeverityLevel, SLARule] = {
     "P0": SLARule(severity="P0", max_resolution_minutes=60, operates_24x7=True),
@@ -63,19 +72,23 @@ def evaluate_sla_status(incident: Incident, reference_time: datetime) -> SLAEval
     solo aplica a incidentes abiertos, aunque su SLA ya esté vencido.
     """
     rule = get_sla_rule_for_severity(incident.severity)
-    end_time = incident.resolved_at or reference_time
-
-    if _is_aware(incident.created_at) != _is_aware(end_time):
-        raise ValueError("created_at y la fecha final deben tener ambas zona o carecer de ella.")
-    if _is_aware(incident.created_at):
-        end_time = end_time.astimezone(incident.created_at.tzinfo)
-    if _elapsed_seconds(incident.created_at, end_time) < 0:
+    start_time = normalize_datetime(incident.created_at)
+    end_time = normalize_datetime(reference_time).astimezone(start_time.tzinfo)
+    if _elapsed_seconds(start_time, end_time) < 0:
         raise ValueError("El tiempo de referencia no puede ser anterior a la creación.")
+    if (incident.status == "RESOLVED") != (incident.resolved_at is not None):
+        raise ValueError("El estado y la fecha de resolución deben ser coherentes.")
+    if incident.resolved_at is not None:
+        resolved = normalize_datetime(incident.resolved_at).astimezone(start_time.tzinfo)
+        if _elapsed_seconds(start_time, resolved) < 0:
+            raise ValueError("La resolución no puede preceder a la creación.")
+        if _elapsed_seconds(resolved, end_time) >= 0:
+            end_time = resolved
 
     if rule.operates_24x7:
-        seconds = _elapsed_seconds(incident.created_at, end_time)
+        seconds = _elapsed_seconds(start_time, end_time)
     else:
-        seconds = _business_seconds(incident.created_at, end_time)
+        seconds = _business_seconds(start_time, end_time)
 
     # Minutos completos para mostrar, segundos reales para no perder brechas
     # ni umbrales durante los últimos 59 segundos de cada minuto.

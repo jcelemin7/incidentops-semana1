@@ -1,0 +1,9 @@
+extend = "../../../pyproject.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"sqlite3".msg = "El adaptador primario invoca casos de uso, no ejecuta SQL."
+"psycopg".msg = "El adaptador primario no accede directamente al controlador DB."
+"sqlalchemy".msg = "La persistencia no pertenece al adaptador primario."
+"src.incident_repository".msg = "Invocar IncidentService en lugar del repositorio heredado."
+"src.adapters.outbound.sqlite_repository".msg = "La composición debe inyectar el repositorio mediante su puerto."
+"src.adapters.outbound.postgres_repository".msg = "La composición debe inyectar el repositorio mediante su puerto."

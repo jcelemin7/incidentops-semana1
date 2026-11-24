@@ -1,8 +1,10 @@
 # Constitución de IncidentOps
 
-**Estado:** Propuesta · **Fecha:** 2026-11-21
+**Estado:** Vigente · **Versión:** 2.0.0 · **Actualizada:** 2026-11-24
 
 Define los principios de dominio, arquitectura y calidad del proyecto. `AGENTS.md` conserva las instrucciones operativas de contribución; el [roadmap](ROADMAP.md) describe los hitos de producto.
+
+La [Constitución de Spec Kit](../.specify/memory/constitution.md) aplica estas mismas reglas en el flujo automatizado. Ambas representaciones deben mantenerse sincronizadas; esta página conserva el detalle de las reglas vigentes del dominio.
 
 ## 1. Dominio determinista único
 
@@ -18,6 +20,8 @@ El triaje prioriza impacto y evidencia sobre urgencia expresada; la exposición 
 | P3 | Solicitud cosmética o mantenimiento preventivo de certificados en staging | 1440 min | Hábil |
 
 - **Horario hábil:** lunes a viernes, 08:00–18:00; sin calendario de festivos por ahora. Las fechas deben ser compatibles; cuando incluyen zona, la de creación determina el calendario.
+- **Zona operativa:** las fechas sin zona representan hora de Colombia (UTC−05:00). Las fechas con zona conservan su instante y se convierten a la zona de creación para evaluar SLA; si la creación no tenía zona, el calendario usa Colombia.
+- **Auditoría temporal:** se mide hasta el menor instante entre referencia y cierre. Un RESOLVED exige fecha de cierre no anterior a la creación; el escalamiento respeta el estado actual y no se reconstruyen transiciones históricas.
 - **Escalamiento:** desde el 75% del presupuesto consumido mientras el incidente permanezca sin resolver, incluso si ya incumple el SLA. El tiempo de referencia es explícito.
 - **Equipos válidos:** `Backend-Core`, `Platform-SRE`, `Data-DBA` y `Security-IAM`. La selección por componente y las excepciones de seguridad pertenecen al dominio.
 - **Estados válidos:** `OPEN`, `IN_PROGRESS`, `ESCALATION_REQUIRED` y `RESOLVED`. Su interpretación y transiciones se centralizan en el núcleo.
@@ -38,8 +42,10 @@ Las dependencias apuntan al núcleo. La composición e inyección de infraestruc
 
 - **Entorno:** Python >=3.10, dependencias y ejecución gestionadas con `uv`.
 - **Interfaces:** FastAPI y Pydantic v2 para REST; Typer para CLI. Sus modelos y validaciones de transporte permanecen en los adaptadores.
-- **Persistencia:** `sqlite3` de la biblioteca estándar, sin ORMs pesados. Cualquier cambio de motor requiere su propio ADR previo, incluido el previsto en H004.
+- **Persistencia:** `sqlite3` estándar y PostgreSQL mediante `psycopg[binary]`, sin ORM, según [ADR-004](adr/004-persistencia-postgresql-y-runtime-contenedores.md). `DATABASE_URL` selecciona el motor; ausencia implica SQLite en memoria. Los timestamps son texto ISO 8601 con offset en ambos adaptadores. Cualquier motor adicional requiere otro ADR previo.
+- **Operación:** el runtime aprobado separa aplicación y PostgreSQL en contenedores con volumen persistente y secretos fuera de Git; la disponibilidad refleja conectividad real, no solo un proceso iniciado.
 - **Aceptación:** especificaciones BDD con `Given / When / Then` y pruebas automatizadas con `pytest`, ejecutadas mediante `uv run pytest`. Deben cubrir paridad REST/CLI, límites temporales, escalamiento, estados y candidatos a duplicidad con datos reproducibles.
+- **Fronteras estáticas:** Ruff debe comprobar `src/`, con configuración jerárquica que impida imports de infraestructura en dominio y aplicación y acceso directo a persistencia desde adaptadores primarios.
 - **Cambios:** las decisiones estructurales requieren ADR; los cambios de reglas requieren actualizar especificaciones y pruebas. Las discrepancias documentales se resuelven explícitamente antes de alterar comportamiento.
 
-ADR-003 está Aceptado y su primer corte H001 está implementado: dominio, aplicación, REST, CLI y aceptación con `pytest`. Los puertos secundarios y la persistencia quedan para los hitos que los requieran. Esta Constitución permanece como propuesta hasta su aprobación.
+ADR-003 y ADR-004 están Aceptados; H001, H002 y H003 están implementados. H004 pasa su aceptación local; la integración real en contenedores permanece pendiente. La versión 2.0.0 sustituye la exclusividad de SQLite por la persistencia dual aprobada, conservando Arquitectura Hexagonal y las reglas temporales de 1.2.0. La aceptación del ADR no acredita por sí misma la ejecución del runtime.

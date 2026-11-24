@@ -1,0 +1,67 @@
+"""Composición local diferida: conecta puertos y adaptadores fuera del núcleo."""
+
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
+from threading import RLock
+
+from src.adapters.outbound.factory import create_repository
+from src.application.ports import IncidentRepositoryPort
+from src.application.services import IncidentService
+
+
+def _open_repository() -> IncidentRepositoryPort:
+    return create_repository(os.getenv("DATABASE_URL"))
+
+
+class IncidentServiceProvider:
+    """Recurso diferido de una aplicación HTTP; memoria vive hasta su cierre."""
+
+    def __init__(self, service: IncidentService | None = None) -> None:
+        self._service = service
+        self._repository: IncidentRepositoryPort | None = None
+        self._lock = RLock()
+
+    def get(self) -> IncidentService:
+        with self._lock:
+            if self._service is None:
+                self._repository = _open_repository()
+                self._service = IncidentService(self._repository)
+            return self._service
+
+    def close(self) -> None:
+        """Cierra solo la infraestructura propia, nunca un servicio prestado."""
+        with self._lock:
+            if self._repository is not None:
+                try:
+                    self._repository.close()
+                finally:
+                    self._repository = None
+                    self._service = None
+
+    def check_health(self) -> bool:
+        """Descarta una conexión propia fallida para el siguiente intento."""
+        with self._lock:
+            try:
+                available = self.get().check_health()
+            except Exception:
+                available = False
+            if not available:
+                try:
+                    self.close()
+                except Exception:
+                    pass
+            return available
+
+
+@contextmanager
+def incident_service_context(service: IncidentService | None = None) -> Iterator[IncidentService]:
+    """Presta un servicio inyectado o crea y libera la infraestructura local."""
+    if service is not None:
+        yield service
+        return
+    repository = _open_repository()
+    try:
+        yield IncidentService(repository)
+    finally:
+        repository.close()

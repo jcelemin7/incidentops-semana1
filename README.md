@@ -10,6 +10,7 @@ Desde la raíz del repositorio:
 
 ```powershell
 uv sync
+uv run ruff check src/
 uv run pytest
 uv run incidentops triage --incident-id INC-1001 --text "Todas las transacciones de pago fallan con HTTP 502." --json
 uv run uvicorn src.adapters.inbound.api.app:create_app --factory --host 127.0.0.1
@@ -26,6 +27,88 @@ La CLI funciona sin servidor HTTP. Para texto multilínea usa `--stdin` en lugar
 de `--text`, por ejemplo `Get-Content reporte.txt -Raw -Encoding utf8 | uv run incidentops triage --incident-id INC-1001 --stdin --json`.
 Omite `--json` para obtener salida legible. Los códigos de salida son 0 (éxito),
 2 (entrada inválida) y 1 (fallo inesperado). Un P0 o P2 provisional es un resultado exitoso.
+
+---
+
+## H002: resumen de incidentes activos
+
+```powershell
+uv run incidentops summary --reference-time "2026-11-09T09:00:00" --json
+```
+
+La API expone `GET /api/v1/incidents/summary`, con `component` y `reference_time`
+opcionales. La CLI acepta `--component`, `--reference-time` y `--json`; sin esta
+última opción muestra una salida legible. Las fechas sin zona representan hora
+de Colombia (UTC−05:00).
+
+Para consultar un archivo local existente, configura
+`$env:DATABASE_URL = "sqlite:///incidentops.db"` antes de iniciar el servidor o la
+CLI. Sin configuración se consulta memoria vacía: no se generan incidentes de
+muestra. El resumen incluye los tres estados abiertos, excluye resueltos y
+devuelve totales y SLA sin modificar los registros.
+
+El triaje conserva `POST /triage` y también está disponible en
+`POST /api/v1/incidents/triage`. Consulta [la especificación H002](specs/002-active-incidents-summary/spec.md)
+y [sus contratos](specs/002-active-incidents-summary/contracts/summary.md).
+
+## H003: registro, equivalencias abiertas y auditoría SLA
+
+Para conservar incidentes entre ejecuciones, configura un archivo local:
+
+```powershell
+$env:DATABASE_URL = "sqlite:///incidentops.db"
+uv run incidentops create --title "Consulta lenta" --text "El reporte tarda varios segundos" --incident-id INC-DEMO --created-at "2026-11-06T17:00:00"
+uv run incidentops sla --incident-id INC-DEMO --reference-time "2026-11-09T09:00:00"
+```
+
+La auditoría devuelve 120 minutos de 480 y 360 restantes. Los comandos nuevos
+emiten JSON por defecto; `--human` cambia la presentación y sus errores de
+aplicación usan salida 1. El registro expone `POST /api/v1/incidents` y la
+auditoría `GET /api/v1/incidents/{incident_id}/sla`.
+
+Repetir un ID devuelve 409 sin sobrescribir. Un reporte equivalente con otro ID
+se guarda y avisa de los equivalentes abiertos, excluyendo resueltos. Crear
+`RESOLVED` exige `--resolved-at` no anterior a creación. Las auditorías pasadas
+no suman tiempo posterior a la referencia ni al cierre.
+
+Sin archivo configurado, la API conserva memoria mientras permanezca abierta;
+la CLI no la conserva entre comandos. El triaje sigue sin exigir base de datos.
+Las migraciones añaden campos e índice sin borrar registros anteriores.
+
+## Salud y runtime PostgreSQL
+
+`uv run incidentops health` y `GET /health` comprueban acceso real al origen:
+200/salida 0 con `ok/connected`, o 503/salida 1 con `error/unavailable`.
+El comando emite JSON por defecto y admite `--human`.
+
+`DATABASE_URL` conserva SQLite local y admite `postgresql://usuario:clave@host:5432/base`.
+El adaptador PostgreSQL usa psycopg, consultas parametrizadas e identidades sin
+sobrescritura. El triaje continúa funcionando sin conectividad.
+
+Con Docker Desktop activo, crea `.env` siguiendo `.env.example`, sustituye la
+clave local y ejecuta:
+
+```powershell
+docker compose config -q
+docker compose up -d --build
+docker compose exec -T api uv run --no-sync incidentops health
+```
+
+La API se publica en `127.0.0.1:8000`; PostgreSQL permanece en la red interna.
+El volumen conserva datos tras reinicios. `docker compose down` detiene el
+entorno; no añadas `-v` si necesitas conservar los incidentes. Consulta
+`specs/004-postgres-container-runtime/quickstart.md` para validar persistencia.
+
+## Flujo de especificación y calidad
+
+La Constitución vigente está en `docs/constitution.md` y su representación para
+Spec Kit en `.specify/memory/constitution.md`. El flujo se ejecuta con Codex:
+los workflows de Spec Kit y las habilidades `hexagonal-architecture` y
+`bdd-acceptance` y `adr-writer` están en `.agents/skills/` y se cargan bajo demanda.
+
+Las reglas jerárquicas de Ruff bloquean imports de infraestructura en el núcleo
+y acceso directo a SQL desde adaptadores primarios. Antes de cerrar un cambio,
+ejecuta `uv run ruff check src/` y `uv run pytest -v`.
 
 ---
 

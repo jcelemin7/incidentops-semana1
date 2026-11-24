@@ -1,31 +1,35 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-IncidentOps is a Python 3.10+ teaching backend managed with `uv`. `src/domain/` owns domain models, deterministic triage, and SLA rules. `src/application/services.py` defines shared use cases and application validation. REST lives in `src/adapters/inbound/api/`; the Typer CLI lives in `src/adapters/inbound/cli.py`. Root-level source modules preserve legacy imports and demonstrations. `incident_repository.py` retains the SQLite exercise; `context_audit.py` measures context tokens. Samples live in `data/`, acceptance tests in `tests/`, specifications in `specs/`, ADRs in `docs/adr/`, and screenshots in `evidencias/`. Record AI-assisted work in `CONTEXT_LOG.md`.
+
+IncidentOps uses Python >=3.10 and `uv`. Pure rules and entities live in `src/domain/`; shared use cases and `typing.Protocol` ports live in `src/application/`. REST and CLI adapters are in `src/adapters/inbound/`; SQLite/PostgreSQL implementations and selection are in `src/adapters/outbound/`. `src/bootstrap.py` composes and closes owned resources lazily. Root modules preserve legacy demonstrations. Tests, samples, specifications and decisions live in `tests/`, `data/`, `specs/` and `docs/adr/`.
 
 ## Build, Test, and Development Commands
-Run commands from the repository root:
 
-- `uv sync`: install dependencies from `pyproject.toml` and `uv.lock`.
-- `uv run pytest`: run automated acceptance and migration checks.
-- `uv run uvicorn src.adapters.inbound.api.app:create_app --factory --host 127.0.0.1`: start local REST.
-- `uv run incidentops triage --incident-id INC-1 --text "Reporte" --json`: classify locally without a server or database. Use `--stdin` instead of `--text` for piped input; omit `--json` for readable output.
-- `uv run python -m src.triage_rules`: classify the sample incident reports.
-- `uv run python -m src.sla_calculator`: run the SLA demonstration.
-- `uv run python -m src.incident_repository`: run the SQLite benchmark scenario.
-- `uv run python -m src.context_audit --symbol evaluate_sla_status`: compare context collection strategies.
-- `uv run python -m src.context_audit --compare-formats`: compare serialization token costs.
+Run from the repository root:
 
-The project installs an editable package and the `incidentops` command during `uv sync`.
+- `uv sync --locked`: install locked dependencies and the editable CLI.
+- `uv run pytest -v`: run deterministic acceptance and regression checks.
+- `uv run ruff check src/`: check style and architectural imports.
+- `uv run uvicorn src.adapters.inbound.api.app:create_app --factory --host 127.0.0.1`: start REST.
+- `uv run incidentops triage --incident-id INC-1 --text "Reporte" --json`: classify without persistence.
+- `uv run incidentops health`: check actual database access.
+- `docker compose config -q`: validate runtime configuration; `docker compose up -d --build` starts API and PostgreSQL with an active engine.
+
+See README.md for `summary`, `create`, `sla`, stdin and readable output.
 
 ## Coding Style & Naming Conventions
-Use four-space indentation, `snake_case` functions, `PascalCase` classes, constants in `UPPER_SNAKE_CASE`, type annotations, and Spanish docstrings. Dependencies point inward: adapters → application → domain. Keep domain pure; never duplicate rules in adapters. Preserve legacy contracts. No formatter or linter is configured.
+
+Use four spaces, `snake_case` functions, `PascalCase` classes, uppercase constants, type annotations and Spanish docstrings. Dependencies point inward: adapters → application → domain. Keep SQL and drivers in outbound adapters. Follow hierarchical Ruff rules; preserve legacy contracts.
 
 ## Testing Guidelines
-Use `pytest` and Given/When/Then scenarios in `tests/test_spec_001_triage.py`, with `TestClient` and `CliRunner`. Cover all 13 H001 scenarios, interface parity, validation, and infrastructure independence. `tests/fixtures/triage_baseline.json` records pre-migration expectations; do not regenerate it to hide regressions. No coverage threshold is configured.
+
+Use pytest, Given/When/Then, TestClient and CliRunner in `tests/test_spec_*.py`. Isolate databases and clocks; cover interface parity, SLA boundaries, identity conflicts and recovery. Local tests must work without PostgreSQL or a Docker daemon. Validate real integration separately. Never regenerate `tests/fixtures/triage_baseline.json` to hide regressions. No coverage threshold is configured.
 
 ## Commit & Pull Request Guidelines
-The available history contains one descriptive Spanish commit, so no established commit format exists. Use concise, action-oriented subjects identifying the affected behavior. Pull requests should explain the problem, changes, and validation commands; link relevant issues or ADRs. Include screenshots when changing documented evidence. Distinguish proposed ADR behavior from current implementation, and document intentional changes to the repository's pedagogical performance problems.
+
+Use concise Spanish commit subjects describing behavior. PRs explain changes, validation and related specs/ADRs. Keep both constitutions synchronized; new database engines require a prior ADR. Codex workflows and project skills live in `.agents/skills/`. Record actual assisted work and evidence in CONTEXT_LOG.md and SDD_LOG.md.
 
 ## Security & Configuration
-Keep secrets, local databases, environments, and generated artifacts out of commits. REST is local and unauthenticated. Configure exact frontend origins through comma-separated `INCIDENTOPS_CORS_ORIGINS`; wildcards are rejected. Use synthetic incident data.
+
+Keep credentials, environments and local data out of Git. Configure explicit CORS origins through `INCIDENTOPS_CORS_ORIGINS`. DATABASE_URL selects SQLite or PostgreSQL; absence means memory. Use `.env.example` for Compose configuration. Use synthetic incidents.

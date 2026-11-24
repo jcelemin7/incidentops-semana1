@@ -1,0 +1,18 @@
+extend = "../../pyproject.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"src.adapters".msg = "La aplicación depende de puertos, no de adaptadores concretos."
+"src.bootstrap".msg = "La composición debe permanecer fuera de la aplicación."
+"src.models".msg = "Importar las entidades canónicas de src.domain.models."
+"src.triage_rules".msg = "Usar las reglas puras de src.domain.triage_rules."
+"src.sla_calculator".msg = "Usar el cálculo puro de src.domain.sla_calculator."
+"src.incident_repository".msg = "Declarar la necesidad de persistencia mediante un puerto."
+"src.context_audit".msg = "Las herramientas no pertenecen a los casos de uso."
+"fastapi".msg = "La aplicación no conoce el transporte REST."
+"pydantic".msg = "La validación de transporte pertenece al adaptador primario."
+"typer".msg = "La aplicación no conoce la terminal."
+"sqlite3".msg = "La persistencia debe inyectarse mediante un puerto."
+"psycopg".msg = "La persistencia debe inyectarse mediante un puerto."
+"sqlalchemy".msg = "La persistencia debe inyectarse mediante un puerto."
+"httpx".msg = "Las conexiones externas requieren un puerto."
+"requests".msg = "Las conexiones externas requieren un puerto."

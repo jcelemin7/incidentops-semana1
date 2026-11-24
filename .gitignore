@@ -3,7 +3,8 @@ __pycache__/
 *$py.class
 .venv/
 venv/
-.env
+.env*
+!.env.example
 *.egg-info/
 build/
 dist/
@@ -11,9 +12,8 @@ dist/
 .test-artifacts/
 pytest-cache-files-*/
 *.db
+*.db-*
+*.sqlite*
 .pytest_cache/
+.ruff_cache/
 .vscode/
-.venv/
-__pycache__/
-*.pyc
-.env

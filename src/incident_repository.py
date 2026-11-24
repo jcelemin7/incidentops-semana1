@@ -10,9 +10,9 @@ cuando la tabla supera los 10,000 registros:
 """
 
 import argparse
-from datetime import datetime, timedelta
 import sqlite3
 import time
+from datetime import datetime, timedelta
 from typing import Any, Dict, List
 
 from src.models import Incident, SeverityLevel

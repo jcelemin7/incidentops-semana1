@@ -1,8 +1,16 @@
 """Contratos REST; las reglas de negocio pertenecen al dominio."""
 
-from pydantic import BaseModel, ConfigDict, Field
+from datetime import datetime
+from typing import Literal
 
-from src.domain.models import RecommendedTeam, SeverityLevel
+from pydantic import BaseModel, ConfigDict, Field, field_serializer
+
+from src.domain.models import IncidentStatus, RecommendedTeam, SeverityLevel
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok", "error"]
+    database: Literal["connected", "unavailable"]
 
 
 class TriageRequest(BaseModel):
@@ -36,3 +44,63 @@ class ErrorBody(BaseModel):
 
 class ErrorResponse(BaseModel):
     error: ErrorBody
+
+
+class ActiveIncidentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    incident_id: str
+    title: str
+    component: str
+    severity: SeverityLevel
+    status: IncidentStatus
+    elapsed_minutes: int
+    allowed_minutes: int
+    remaining_minutes: int
+    is_breached: bool
+    requires_escalation: bool
+
+
+class SummaryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    reference_time: datetime
+    total_active: int
+    breached_count: int
+    incidents: list[ActiveIncidentResponse]
+
+
+class CreateIncidentRequest(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    title: str
+    raw_text: str
+    incident_id: str | None = None
+    created_at: str | None = None
+    status: IncidentStatus = "OPEN"
+    resolved_at: str | None = None
+
+
+class IncidentCreatedResponse(TriageResponse):
+    title: str
+    status: IncidentStatus
+    created_at: datetime
+    resolved_at: datetime | None
+    is_duplicate: bool
+    duplicate_of: list[str]
+
+    @field_serializer("created_at", "resolved_at")
+    def serialize_dates(self, value: datetime | None) -> str | None:
+        return value.isoformat() if value is not None else None
+
+
+class SLAEvaluationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    incident_id: str
+    severity: SeverityLevel
+    elapsed_minutes: int
+    allowed_minutes: int
+    remaining_minutes: int
+    is_breached: bool
+    requires_escalation: bool

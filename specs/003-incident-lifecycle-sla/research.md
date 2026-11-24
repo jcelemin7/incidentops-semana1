@@ -1,0 +1,9 @@
+# Decisiones de diseño H003
+
+- **Registro:** INSERT estricto y clave primaria; se descarta sobrescribir mediante upsert porque el usuario eligió rechazo 409. El adaptador traduce conflictos de identidad a un error del puerto, incluso ante carreras entre comprobación e inserción.
+- **Esquema:** añadir columnas nullable a la tabla existente, sin borrar datos ni reclasificar registros antiguos sin texto original. Crear idx_incidents_dup_key sobre clave y estado. Las migraciones se serializan con una transacción SQLite.
+- **Correlación:** igualdad de clave sobre estados abiertos; no es fusión ni restricción de unicidad. La advertencia usa los registros confirmados visibles al consultar; no garantiza exclusión mutua entre reportes equivalentes concurrentes.
+- **Tiempo:** usar un único reloj inyectable y generador de ID sustituible para pruebas. Respetar Colombia para naïve y las zonas explícitas de creación. La auditoría mide hasta el menor instante entre referencia y cierre; conserva el estado actual para escalamiento.
+- **Datos:** persistir los atributos de Incident y devolver la justificación del triaje en la respuesta de creación. No se añade almacenamiento histórico del texto original ni de transiciones.
+- **Interfaces:** creación y auditoría comparten servicio y validación. Los nuevos comandos CLI producen JSON por defecto y usan salida 1 para errores de aplicación; triage y summary conservan sus códigos existentes.
+- **Ciclo de conexión:** la API abre el repositorio en la primera operación que lo requiere y lo conserva hasta el cierre de su lifespan, permitiendo continuidad del origen en memoria entre peticiones. La CLI cierra al terminar el comando. Se descarta cerrar la memoria tras cada petición, porque un alta exitosa desaparecería antes de poder auditarse. El triaje sigue sin abrir conexiones.

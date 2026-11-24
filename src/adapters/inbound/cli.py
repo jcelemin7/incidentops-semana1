@@ -2,10 +2,17 @@
 
 import json
 from dataclasses import asdict
+from datetime import datetime
 
 import typer
 
-from src.application.services import IncidentService, ValidationError
+from src.application.ports import IncidentAlreadyExistsError
+from src.application.services import (
+    IncidentNotFoundError,
+    IncidentService,
+    ValidationError,
+)
+from src.bootstrap import incident_service_context
 
 
 def create_cli(service: IncidentService | None = None) -> typer.Typer:
@@ -16,6 +23,22 @@ def create_cli(service: IncidentService | None = None) -> typer.Typer:
     @application.callback()
     def main() -> None:
         """Herramientas locales de IncidentOps."""
+
+    @application.command("health")
+    def health(
+        json_output: bool = typer.Option(True, "--json/--human", help="JSON por defecto."),
+    ) -> None:
+        try:
+            with incident_service_context(service) as use_case:
+                available = use_case.check_health()
+        except Exception:
+            available = False
+        output = {"status": "ok", "database": "connected"} if available else {
+            "status": "error", "database": "unavailable",
+        }
+        _emit_lifecycle_result(output, json_output)
+        if not available:
+            raise typer.Exit(code=1)
 
     @application.command("triage")
     def triage(
@@ -49,7 +72,89 @@ def create_cli(service: IncidentService | None = None) -> typer.Typer:
             for field, value in output.items():
                 typer.echo(f"{field}: {value}")
 
+    @application.command("summary")
+    def summary(
+        component: str | None = typer.Option(None, "--component", help="Componente exacto opcional."),
+        reference_time: str | None = typer.Option(None, "--reference-time", help="Instante ISO 8601; sin zona = Colombia."),
+        json_output: bool = typer.Option(False, "--json", help="Emitir únicamente JSON."),
+    ) -> None:
+        try:
+            with incident_service_context(service) as use_case:
+                result = use_case.get_active_incidents_summary(component, reference_time)
+                output = asdict(result)
+                output["reference_time"] = result.reference_time.isoformat()
+        except ValidationError as exc:
+            typer.echo("; ".join(f"{item['field']}: {item['message']}" for item in exc.details), err=True)
+            raise typer.Exit(code=2) from None
+        except Exception:
+            typer.echo("Error interno del servicio.", err=True)
+            raise typer.Exit(code=1) from None
+        if json_output:
+            typer.echo(json.dumps(output))
+        else:
+            for field in ("reference_time", "total_active", "breached_count"):
+                typer.echo(f"{field}: {output[field]}")
+            for item in output["incidents"]:
+                typer.echo("---")
+                for field, value in item.items():
+                    typer.echo(f"{field}: {value}")
+
+    @application.command("create")
+    def create(
+        title: str | None = typer.Option(None, "--title", help="Título del incidente."),
+        text: str | None = typer.Option(None, "--text", help="Reporte que se clasificará."),
+        incident_id: str | None = typer.Option(None, "--incident-id"),
+        created_at: str | None = typer.Option(None, "--created-at"),
+        status: str = typer.Option("OPEN", "--status"),
+        resolved_at: str | None = typer.Option(None, "--resolved-at"),
+        json_output: bool = typer.Option(True, "--json/--human", help="JSON por defecto."),
+    ) -> None:
+        try:
+            with incident_service_context(service) as use_case:
+                result = use_case.create_incident(title, text, incident_id, created_at, status, resolved_at)
+        except ValidationError as exc:
+            typer.echo("; ".join(f"{item['field']}: {item['message']}" for item in exc.details), err=True)
+            raise typer.Exit(code=1) from None
+        except IncidentAlreadyExistsError as exc:
+            typer.echo(str(exc), err=True)
+            raise typer.Exit(code=1) from None
+        except Exception:
+            typer.echo("Error interno del servicio.", err=True)
+            raise typer.Exit(code=1) from None
+        _emit_lifecycle_result(asdict(result), json_output)
+
+    @application.command("sla")
+    def sla(
+        incident_id: str | None = typer.Option(None, "--incident-id"),
+        reference_time: str | None = typer.Option(None, "--reference-time"),
+        json_output: bool = typer.Option(True, "--json/--human", help="JSON por defecto."),
+    ) -> None:
+        try:
+            with incident_service_context(service) as use_case:
+                result = use_case.evaluate_incident_sla(incident_id, reference_time)
+        except ValidationError as exc:
+            typer.echo("; ".join(f"{item['field']}: {item['message']}" for item in exc.details), err=True)
+            raise typer.Exit(code=1) from None
+        except IncidentNotFoundError as exc:
+            typer.echo(str(exc), err=True)
+            raise typer.Exit(code=1) from None
+        except Exception:
+            typer.echo("Error interno del servicio.", err=True)
+            raise typer.Exit(code=1) from None
+        _emit_lifecycle_result(asdict(result), json_output)
+
     return application
+
+
+def _emit_lifecycle_result(output: dict, json_output: bool) -> None:
+    for field, value in output.items():
+        if isinstance(value, datetime):
+            output[field] = value.isoformat()
+    if json_output:
+        typer.echo(json.dumps(output))
+    else:
+        for field, value in output.items():
+            typer.echo(f"{field}: {value}")
 
 
 app = create_cli()

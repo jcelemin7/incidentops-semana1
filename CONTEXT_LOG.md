@@ -215,6 +215,48 @@ La ejecución de `uv run python -m src.triage_rules` muestra los diez incidentes
 
 El cálculo de SLA también se ejecutó en la terminal con seis casos `OK` (figura 5). Las auditorías de contexto de ambos módulos y la comparación de formatos quedaron registradas con los resultados medidos mediante `tiktoken` en las tablas de la sección 4.
 
+## H003: implementación y aceptación — 2026-11-24
+
+El usuario eligió limitar la auditoría al menor instante entre referencia y cierre. Se integraron las tres aclaraciones en la especificación, con checklist 16/16, y se generaron plan, modelo, contratos, tareas y revisión de cobertura de los diez requisitos. Ambas constituciones se actualizaron a 1.2.0 por la ampliación explícita de la política temporal.
+
+Se implementaron alta persistente, detección de equivalentes abiertos, auditoría temporal, REST y CLI compartidos. Se extendió el puerto, se añadieron columnas nullable e índice sin borrar datos antiguos y se mantuvo INSERT estricto para que una identidad existente jamás se sobrescriba. La API conserva su repositorio diferido hasta el cierre del lifespan; la CLI cierra su conexión por comando. El triaje permanece independiente de persistencia.
+
+Prueba inicial de H003: **36 fallos y 3 aprobadas** antes de añadir casos de uso e interfaces. La revisión añadió pruebas que reprodujeron IDs con barras en URL, fallo real de commit por bloqueo SQLite y pérdida prematura del origen en memoria; se corrigieron los tres casos. Verificación final: **111 passed, 1 warning** (42 H003 y 69 regresiones anteriores), `All checks passed!` con Ruff. Se mantiene el aviso previo de TestClient/httpx.
+
+Una comprobación real con Uvicorn y CLI sobre el mismo archivo verificó alta HTTP 201, SLA de 120 minutos, conflicto 409 sin sobrescritura, advertencia de equivalencia y resumen de dos activos. También se verificó persistencia entre dos procesos CLI en la suite. Docker Compose está instalado, pero la consulta al motor falló porque no existe el pipe dockerDesktopLinuxEngine; la verificación real de contenedores queda pendiente de disponibilidad del motor.
+
+## H003: creación de incidentes resueltos — 2026-11-24
+
+El usuario eligió permitir la creación directa en RESOLVED exigiendo `resolved_at` igual o posterior a `created_at`. Se actualizó FR-006, la entidad y los escenarios BDD de aceptación y rechazo, comparando instantes con la política temporal vigente. La checklist mantiene 12/16 comprobaciones: aún falta definir la auditoría para un instante anterior al cierre. No se modificó código de H003.
+
+## H003: aclaración de identificadores — 2026-11-24
+
+El usuario eligió rechazar un identificador existente: HTTP 409 en REST y salida 1 en CLI, sin sobrescribir datos. Se actualizó FR-005 y se añadió su escenario BDD en `specs/003-incident-lifecycle-sla/spec.md`. La revisión de calidad conserva 12/16 comprobaciones satisfechas: quedan pendientes las políticas de creación en estado RESOLVED y de auditoría anterior al cierre. No se modificó código de H003.
+
+## H002: resumen de activos y zona operativa — 2026-11-24
+
+El usuario aceptó interpretar las fechas sin zona como hora de Colombia (UTC−05:00). Se registró la política temporal en ambas constituciones, versión 1.1.0. Se aplicaron en Codex las fases de especificación, aclaración, planificación, tareas, análisis e implementación para `specs/002-active-incidents-summary/`, con checklist 16/16 y cobertura de los nueve requisitos funcionales, sin conflictos bloqueantes en la revisión previa.
+
+Se añadió `IncidentRepositoryPort`, lectura SQLite parametrizada de activos, composición diferida, resumen compartido en `IncidentService`, ruta REST y comando `summary`. Los instantes explícitos conservan su significado; el resultado muestra el instante equivalente en Colombia. El esquema heredado y `/triage` se conservan; se añade el alias versionado. No se siembran datos al consultar ni se incorpora otro motor.
+
+Las pruebas BDD se ejecutaron antes de implementar el caso de uso y sus interfaces: **22 fallaron y 2 pasaron**, detectando ruta, comando y servicio ausentes. Tras implementar: `uv run pytest -q` devolvió **69 passed, 1 warning** (45 regresiones H001 y 24 pruebas H002). El aviso de TestClient/httpx es el ya existente. Ruff devolvió `All checks passed!`. Se verificaron filtrado, tres estados abiertos, exclusión de resueltos, 120 minutos hábiles de viernes a lunes, fechas equivalentes, totales, errores, consulta SQL única, ausencia de cambios en registros y lectura del reloj una sola vez.
+
+Verificación adicional: CLI instalada devuelve resumen vacío con offset -05:00 sin origen configurado; una petición HTTP real a Uvicorn local respondió 200 con el mismo resultado. La demostración SLA conservó sus seis casos correctos y el benchmark heredado encontró 800 activos del componente consultado entre 10 000 registros. Todo el desarrollo se realizó con Codex; no se invocaron modelos desde otro entorno.
+
+## Ajuste de integración a Codex — 2026-11-24
+
+El usuario aclaró que todo el flujo se realiza con Codex. Se retiró la integración OpenCode añadida durante la preparación y se trasladaron `hexagonal-architecture` y `bdd-acceptance` a `.agents/skills/`, verificando que su contenido no cambiara. Se corrigieron las instrucciones operativas y README para usar la integración Codex existente. Se conservan la Constitución inicializada, Ruff y las verificaciones reales ya realizadas; no se atribuye desarrollo ni uso de modelos a OpenCode.
+
+## Preparación de gobierno y calidad — 2026-11-24
+
+Se inicializó la Constitución de Spec Kit en versión 1.0.0 con las reglas vigentes del proyecto y se sincronizó `docs/constitution.md`. Se añadió la integración OpenCode conservando Codex, y se crearon las habilidades locales `hexagonal-architecture` y `bdd-acceptance`. Sus dos archivos pasaron el validador de habilidades y OpenCode confirmó su descubrimiento, sin invocar modelos externos.
+
+Se incorporó Ruff al grupo de desarrollo y se añadieron reglas jerárquicas para dominio, aplicación y adaptadores primarios. Solo se ordenaron imports y se explicitó la lista de reexportaciones de la fachada SLA; no cambiaron reglas de negocio. `uv run ruff check src/` devolvió `All checks passed!`; tres pruebas negativas por stdin confirmaron el bloqueo TID251 de imports prohibidos. `uv run pytest -v` conservó **45 pruebas aprobadas**, con el aviso de deprecación de TestClient/httpx ya existente.
+
+La política de PowerShell requirió ejecutar el resolvedor de plantillas en un proceso con `-ExecutionPolicy Bypass`; no se cambió la política persistente. OpenCode se comprobó con `opencode.cmd debug skill --print-logs`, evitando un archivo de log global inaccesible. La instalación de Ruff se recuperó eliminando únicamente el directorio vacío y de solo lectura de metadatos que dejó una reinstalación fallida del paquete local.
+
+Pendiente: especificar e implementar H002 antes de ampliar ciclo de vida y persistencia. No se modificaron los contratos HTTP/CLI de H001 ni se incorporó un motor de base de datos nuevo.
+
 ## Registro de cambios en Git — 2026-11-24
 
 Por solicitud del usuario se revisaron los cambios actuales para registrarlos en un único commit: implementación H001, documentación, pruebas y configuración compartida de Spec Kit. Se corrigieron acentos dañados en README y docstrings de fachadas. Se verificó el diff y que los archivos generados y locales permanecen ignorados; la validación funcional previa consta de 45 pruebas aprobadas.
@@ -256,4 +298,16 @@ Con asistencia de Codex se revisaron `AGENTS.md`, el roadmap y todos los módulo
 ## Borrador del roadmap — 2026-11-21
 
 Con asistencia de Codex se redactó `docs/ROADMAP.md` a partir de los cuatro hitos proporcionados por el usuario. Se mantuvo el alcance de producto y operaciones, con resultados esperados y sin definir rutas, librerías ni contratos pendientes de aclaración. Validación: revisión del contenido Markdown; no se modificó código.
+
+## H004: persistencia dual y runtime — 2026-11-24
+
+Se creó y validó la skill adr-writer en `.agents/skills/`. ADR-001 formaliza con fecha actual el antecedente SQLite, sin simular un documento histórico inexistente. ADR-004 acepta persistencia dual y servicio dedicado en contenedores, sustituyendo parcialmente la exclusividad SQLite. Ambas constituciones pasaron a 2.0.0 antes de especificar H004; se retiró el comentario temporal de sincronización tras revisar coherencia.
+
+Se aplicó el flujo de Spec Kit mediante la integración Codex, con especificación, checklist 16/16, plan, investigación, modelo, contratos, quickstart, tareas y análisis previo sin conflictos bloqueantes. Se añadió psycopg[binary], adaptador PostgreSQL, factory por DATABASE_URL, salud real y recuperación de conexión propia. INSERT estricto conserva el rechazo de identidad repetida aprobado por el usuario; no se introdujo upsert que sobrescriba datos. Los timestamps se conservan como TEXT ISO 8601 con offset. No cambiaron reglas del dominio en H004.
+
+La aceptación nueva se escribió antes del comportamiento: ocho fallos iniciales; después siete pruebas pasaron y cuatro quedaron pendientes para selección, adaptador y Compose. Resultado completo: `uv run --cache-dir .uv-cache --locked ruff check src/` devolvió `All checks passed!`; `uv run --cache-dir .uv-cache --locked pytest -v` aprobó **122 pruebas, con 1 aviso existente**. Son 45 de H001, 24 de H002, 42 de H003 y 11 de H004. Se capturó salida completa y evidencia CLI health, create y sla en SDD_LOG.md.
+
+Dockerfile usa Python 3.12-slim y uv 0.12.9; Compose define api y db PostgreSQL 16-alpine, volumen persistente, dependencia saludable y salud HTTP real. `docker compose --env-file .env.example config` validó con salida 0 y credenciales ficticias. Docker Compose instalado: v5.5.1. El motor no respondió en dockerDesktopLinuxEngine; no se ejecutaron build, arranque, SQL PostgreSQL real ni reinicios. T012 queda pendiente y se pidió al usuario iniciar Docker Desktop. Las pruebas locales no acreditan esa integración.
+
+README y AGENTS documentan operación y límites. SDD_LOG.md contiene el análisis del proceso realmente realizado, sin atribuir alternancia ni mediciones de modelos inexistentes. Se prepara el registro en Git; la publicación solo se informa después de verificar el remoto.
 

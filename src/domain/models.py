@@ -6,7 +6,11 @@ from typing import Literal, Optional
 
 SeverityLevel = Literal["P0", "P1", "P2", "P3"]
 IncidentStatus = Literal["OPEN", "IN_PROGRESS", "ESCALATION_REQUIRED", "RESOLVED"]
+ACTIVE_INCIDENT_STATUSES: tuple[IncidentStatus, ...] = (
+    "OPEN", "IN_PROGRESS", "ESCALATION_REQUIRED",
+)
 RecommendedTeam = Literal["Backend-Core", "Platform-SRE", "Data-DBA", "Security-IAM"]
+TeamName = RecommendedTeam
 
 
 @dataclass(frozen=True)
@@ -30,6 +34,8 @@ class Incident:
     status: IncidentStatus
     created_at: datetime
     resolved_at: Optional[datetime] = None
+    recommended_team: Optional[TeamName] = None
+    duplicate_group_key: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -57,3 +63,47 @@ class TriageResult:
     duplicate_group_key: str
     # Campo legado: no representa un experimento de Self-Consistency ejecutado.
     consistency_ratio: float = 1.0
+
+
+@dataclass(frozen=True)
+class ActiveIncidentItem:
+    """Proyección operativa de un incidente activo y su evaluación SLA."""
+
+    incident_id: str
+    title: str
+    component: str
+    severity: SeverityLevel
+    status: IncidentStatus
+    elapsed_minutes: int
+    allowed_minutes: int
+    remaining_minutes: int
+    is_breached: bool
+    requires_escalation: bool
+
+
+@dataclass(frozen=True)
+class ActiveIncidentSummary:
+    """Resumen consistente para un único instante de referencia."""
+
+    reference_time: datetime
+    total_active: int
+    breached_count: int
+    incidents: list[ActiveIncidentItem]
+
+
+@dataclass(frozen=True)
+class IncidentCreatedResult:
+    """Alta clasificada y advertencia de correlación, sin modelos tecnológicos."""
+
+    incident_id: str
+    title: str
+    component: str
+    severity: SeverityLevel
+    status: IncidentStatus
+    created_at: datetime
+    resolved_at: Optional[datetime]
+    rationale: str
+    recommended_team: TeamName
+    duplicate_group_key: str
+    is_duplicate: bool
+    duplicate_of: list[str]
