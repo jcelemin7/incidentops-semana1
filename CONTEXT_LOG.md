@@ -215,3 +215,45 @@ La ejecución de `uv run python -m src.triage_rules` muestra los diez incidentes
 
 El cálculo de SLA también se ejecutó en la terminal con seis casos `OK` (figura 5). Las auditorías de contexto de ambos módulos y la comparación de formatos quedaron registradas con los resultados medidos mediante `tiktoken` en las tablas de la sección 4.
 
+## Registro de cambios en Git — 2026-11-24
+
+Por solicitud del usuario se revisaron los cambios actuales para registrarlos en un único commit: implementación H001, documentación, pruebas y configuración compartida de Spec Kit. Se corrigieron acentos dañados en README y docstrings de fachadas. Se verificó el diff y que los archivos generados y locales permanecen ignorados; la validación funcional previa consta de 45 pruebas aprobadas.
+
+## Implementación y aceptación de H001 — 2026-11-21
+
+Por indicación del usuario se ejecutó `specs/plan.md`. Se migraron modelos, triaje y SLA al dominio puro, manteniendo fachadas y demostraciones heredadas; se creó `IncidentService`, REST con factory FastAPI y CLI Typer instalable. Se añadieron validación compartida, contratos de error, CORS configurable, entrada estándar y JSON portable en Windows. No se incorporó persistencia ni se modificaron reglas de negocio.
+
+Antes de migrar se capturaron los resultados originales de los diez reportes en `tests/fixtures/triage_baseline.json`. La suite verifica los 13 escenarios BDD y regresiones adicionales. Se actualizaron dependencias, `uv.lock`, auditoría recursiva de contexto, README y AGENTS, y se sincronizó el estado del primer corte en los documentos.
+
+**Validación:** Python 3.14.7; `uv sync --cache-dir .uv-cache`; `uv run --cache-dir .uv-cache --locked pytest -q`: **45 pruebas aprobadas**. Se requirió ejecución fuera del aislamiento para que pytest pudiera acceder a directorios temporales de Windows. Quedó un aviso de deprecación de Starlette sobre su integración de TestClient con `httpx`; se mantuvo la dependencia solicitada, sin fallos de pruebas.
+
+Se comprobó el comando instalado `incidentops`, una petición HTTP real contra Uvicorn local con estado 200 y CORS correcto, los diez reportes de la demostración de triaje, seis casos SLA y el benchmark SQLite con 10 000 filas (800 activos para el componente consultado). Las auditorías de triaje y SLA localizan las definiciones del dominio. La demostración SLA y las auditorías se ejecutaron con `python -X utf8` para admitir los símbolos de sus mensajes en la salida redirigida de Windows. No se verificaron otros intérpretes; el lock resuelve también la rama compatible con Python 3.10.
+
+## Plan técnico H001 — 2026-11-21
+
+Por solicitud del usuario se creó `specs/plan.md` con el plan técnico acordado, 16 tareas ordenadas, trazabilidad de los 13 escenarios BDD en cuatro bloques y comandos de verificación previstos. Validación del formato Markdown, enlaces locales y diff. No se modificó código, configuración o dependencias, ni se ejecutaron pruebas de implementación.
+
+## Reubicación de la especificación H001 — 2026-11-21
+
+Por indicación del usuario, se movió `docs/specs/H001-triaje-multi-interfaz/spec.md` a `specs/001-triage-endpoint-manual.md` y se corrigieron sus enlaces relativos. Se conservaron los contratos y los 13 escenarios BDD existentes. Validación de la nueva ubicación, enlaces y diff; sin cambios de código ni creación de planes o tareas en archivos separados.
+
+## Especificación de H001 — 2026-11-21
+
+Tras la aprobación del usuario de las decisiones de contrato, se redactó `docs/specs/H001-triaje-multi-interfaz/spec.md` con alcance, validación compartida, contratos HTTP/CLI, operación local y criterios BDD para futuras pruebas con pytest. Validación documental, enlaces locales y revisión del diff; no se implementaron ni ejecutaron pruebas y no se modificaron `src/` ni dependencias.
+
+## Aceptación de ADR-003 — 2026-11-21
+
+Por indicación del usuario, se actualizó ADR-003 a Aceptado y se ajustó su redacción para reflejar la adopción de Arquitectura Hexagonal, con implementación pendiente. Se sincronizó la referencia de `docs/constitution.md`, que permanece como propuesta. Validación documental y del diff; sin cambios en `src/` ni dependencias.
+
+## Propuesta de Constitución — 2026-11-21
+
+Con asistencia de Codex se revisaron `AGENTS.md`, el roadmap, ADR-003 y los módulos actuales para redactar `docs/constitution.md`. El borrador consolida el dominio determinista, las fronteras hexagonales y las normas solicitadas de tecnologías y aceptación BDD con pytest, distinguiendo el objetivo del estado implementado. Validación documental del contenido y del diff; sin cambios en `src/`, dependencias ni estados de ADR.
+
+## Propuesta de arquitectura hexagonal y plantilla MADR — 2026-11-21
+
+Con asistencia de Codex se revisaron `AGENTS.md`, el roadmap y todos los módulos actuales de `src/`. Se actualizó la plantilla MADR solicitada y se redactó ADR-003 en estado Propuesto, comparando capas acopladas a FastAPI/SQLite con puertos y adaptadores. La propuesta incluye un diagrama de dependencias y mantiene pendientes los contratos y decisiones no aclarados. Validación: revisión documental y del alcance del diff; sin cambios en `src/` ni tareas tácticas de implementación.
+
+## Borrador del roadmap — 2026-11-21
+
+Con asistencia de Codex se redactó `docs/ROADMAP.md` a partir de los cuatro hitos proporcionados por el usuario. Se mantuvo el alcance de producto y operaciones, con resultados esperados y sin definir rutas, librerías ni contratos pendientes de aclaración. Validación: revisión del contenido Markdown; no se modificó código.
+

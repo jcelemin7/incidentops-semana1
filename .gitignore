@@ -4,6 +4,12 @@ __pycache__/
 .venv/
 venv/
 .env
+*.egg-info/
+build/
+dist/
+.uv-cache/
+.test-artifacts/
+pytest-cache-files-*/
 *.db
 .pytest_cache/
 .vscode/

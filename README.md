@@ -1,5 +1,34 @@
 # IncidentOps — Proyecto Semilla (Semana 1)
 
+## H001: triaje REST y CLI
+
+El primer corte hexagonal expone un reporte por operación, sin persistencia.
+Las reglas viven en `src/domain/` y ambas interfaces utilizan `IncidentService`.
+Consulta [la especificación](specs/001-triage-endpoint-manual.md) y [el plan](specs/plan.md).
+
+Desde la raíz del repositorio:
+
+```powershell
+uv sync
+uv run pytest
+uv run incidentops triage --incident-id INC-1001 --text "Todas las transacciones de pago fallan con HTTP 502." --json
+uv run uvicorn src.adapters.inbound.api.app:create_app --factory --host 127.0.0.1
+```
+
+REST recibe `POST http://127.0.0.1:8000/triage` con JSON
+`{"incident_id":"INC-1001","raw_text":"Reporte del incidente"}`.
+La documentación interactiva está en `http://127.0.0.1:8000/docs`.
+Para permitir el frontend, antes de arrancar el servidor configura en PowerShell
+`$env:INCIDENTOPS_CORS_ORIGINS = "http://localhost:5173"` con su origen exacto.
+Sin configuración no se permiten orígenes de navegador adicionales; no se admiten comodines.
+
+La CLI funciona sin servidor HTTP. Para texto multilínea usa `--stdin` en lugar
+de `--text`, por ejemplo `Get-Content reporte.txt -Raw -Encoding utf8 | uv run incidentops triage --incident-id INC-1001 --stdin --json`.
+Omite `--json` para obtener salida legible. Los códigos de salida son 0 (éxito),
+2 (entrada inválida) y 1 (fallo inesperado). Un P0 o P2 provisional es un resultado exitoso.
+
+---
+
 **IncidentOps** es un sistema backend en Python gestionado con [`uv`](https://docs.astral.sh/uv/) que administra reportes de incidentes de software, evalúa acuerdos de nivel de servicio (**SLA**) sobre SQLite y ejecuta reglas de **triaje y enrutamiento de tickets**.
 
 Este repositorio sirve como banco de pruebas práctico para la **Semana 1** de *Ingeniería de Software Asistida por Inteligencia Artificial (ISIA)* bajo un enfoque **100% *AI for Software Engineering***.
