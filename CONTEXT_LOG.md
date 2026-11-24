@@ -321,3 +321,9 @@ Se detuvo únicamente db de IncidentOps: salud respondió HTTP 503 y CLI 1, mien
 
 Se cerró T012 y se sincronizaron estados de especificación, plan, Constitución y SDD_LOG.md, incluyendo transcripción real sin credenciales. No fue necesario cambiar código ni repetir la suite local de 122 pruebas previamente aprobada; esta evidencia valida adicionalmente la integración. Los contenedores quedan disponibles en `http://127.0.0.1:8000` con datos sintéticos de comprobación. El commit anterior a55a15d ya estaba publicado y verificado en origin/main; esta entrada registra el cierre operativo posterior.
 
+## Ajuste de estructura de SDD_LOG.md — 2026-11-24
+
+Por solicitud del usuario se alineó la bitácora con la plantilla requerida: título, campos iniciales, cuatro apartados, rótulos de aclaración y análisis, dimensiones de comparación, dos respuestas sobre Böckeler y tres puntos de Commands/Skills, arquitectura y razonamiento. Se mantuvo la adaptación explícita a Codex y se declaró que el identificador del modelo y la alternancia no quedaron registrados, sin inventar experiencias o mediciones.
+
+Validación documental: cuatro secciones principales, dos subsecciones de features, campos y rótulos requeridos, Markdown y diff sin errores. Se compararon los nueve bloques de evidencia mediante SHA-256: permanecen idénticos, incluidas la salida completa de 122 pruebas, Ruff, CLI y Docker. No se modificó código ni se repitieron pruebas funcionales por este ajuste editorial.
+

@@ -1,27 +1,33 @@
-# Bitácora de Desarrollo Guiado por Especificaciones — IncidentOps
+# Bitácora de Desarrollo Guiado por Especificaciones — Semana 2 (`SDD_LOG.md`)
 
-**Autor:** Jorge Celemin, redacción asistida por Codex
-**Fecha:** 2026-11-24
-**Entorno y modelos utilizados:** Codex durante diseño e implementación. No se registró alternancia de modelos ni un experimento comparativo de velocidad o costo.
+**Estudiante(s)**: Jorge Celemin
+
+**Fecha**: 2026-11-24
+
+**Modelos Utilizados en Codex (Plan/Razonamiento vs. Build/Implementación)**: No se registró el identificador del modelo utilizado. Codex se empleó durante ambas fases; no se registró alternancia de modelos ni un experimento comparativo de velocidad o costo.
+
+**Adaptación de entorno**: El desarrollo y la redacción asistida se realizaron con Codex. Las referencias `/speckit.*` identifican las etapas del flujo, ejecutadas mediante las skills `speckit-*` de `.agents/skills/`.
 
 ---
 
-## 1. Elicitación con speckit-clarify y auditoría con speckit-analyze
+## 1. Elicitación con `/speckit.clarify` y Auditoría con `/speckit.analyze`
 
-### 1.1 Feature 003-incident-lifecycle-sla
+### 1.1 Feature `003-incident-lifecycle-sla`
 
-Ambigüedades resueltas con decisiones explícitas del usuario:
+- **Ambigüedades y casos borde detectados con `/speckit.clarify`**:
 
 1. **Identidad repetida:** rechazar con HTTP 409 y CLI 1 sin sobrescribir. La comprobación previa facilita el error, pero INSERT y la clave primaria también deben impedir sobrescritura ante concurrencia.
 2. **Creación directamente en RESOLVED:** permitida únicamente con cierre igual o posterior a creación. Se rechaza cierre en estados abiertos para evitar registros contradictorios.
 3. **Auditoría anterior al cierre:** medir hasta min(reference_time, resolved_at). Consultar el pasado no reconstruye transiciones ni reactiva escalamiento en un registro actualmente resuelto.
 4. **Fechas sin zona:** se aplica la decisión previa de Colombia UTC−05:00; fechas con offset conservan su instante. Esto evita comparar tiempos incompatibles y define el calendario laboral.
 
-El análisis previo cruzó requisitos, escenarios, modelo y tareas: cobertura de registro, duplicados, migración, identidad y SLA sin bloqueos constitucionales. Esa revisión documental no sustituye ejecución: las pruebas iniciales detectaron funcionalidades ausentes. Más adelante, pruebas dirigidas detectaron escrituras pendientes tras fallo de commit y pérdida de memoria entre peticiones; se corrigieron rollback y propiedad de la conexión. H003 terminó con 42 pruebas nuevas y 111 acumuladas.
+- **Hallazgos o validaciones de `/speckit.analyze` antes de implementar**: El análisis previo cruzó requisitos, escenarios, modelo y tareas: cobertura de registro, duplicados, migración, identidad y SLA sin bloqueos constitucionales. Se comprobó que el rechazo de identidad repetida, el cierre obligatorio para RESOLVED y el límite de auditoría estuvieran reflejados en los artefactos antes de implementar.
 
-### 1.2 Feature 004-postgres-container-runtime
+La verificación posterior fue independiente del análisis documental: las pruebas iniciales detectaron funcionalidades ausentes. Más adelante, pruebas dirigidas detectaron escrituras pendientes tras fallo de commit y pérdida de memoria entre peticiones; se corrigieron rollback y propiedad de la conexión. H003 terminó con 42 pruebas nuevas y 111 acumuladas.
 
-Las siguientes restricciones se fijaron antes del diseño; no se presentan como respuestas a preguntas que no se hicieron:
+### 1.2 Feature `004-postgres-container-runtime`
+
+- **Ambigüedades y RNF aclarados antes de diseñar PostgreSQL/Compose**: Las siguientes restricciones se fijaron antes del diseño; se distinguen de las respuestas interactivas de H003 y no se atribuyen al usuario preguntas que no se hicieron.
 
 - **Salud real:** SELECT 1, dos estados públicos y códigos REST/CLI precisos. Un proceso vivo no basta; una excepción privada no debe aparecer en la respuesta.
 - **Modo local:** DATABASE_URL ausente significa SQLite en memoria. PostgreSQL no puede convertirse en requisito de la suite local ni del triaje sin persistencia.
@@ -34,44 +40,46 @@ El análisis previo verificó FR-001–FR-007, NFR-001–NFR-004 y SC-001–SC-0
 
 ---
 
-## 2. Comparación crítica: SDD manual y GitHub Spec Kit
+## 2. Comparación Crítica: SDD Manual (Iteración 1) vs. GitHub Spec Kit (Iteración 2 y Retos)
 
-| Dimensión | Manual: H001 | Spec Kit: H002–H004 |
-| --- | --- | --- |
-| QUÉ, CÓMO y TAREAS | Especificación y plan elaborados mediante conversación; las tareas quedaron dentro de specs/plan.md. | spec.md contiene comportamiento; plan.md diseño; tasks.md unidades ordenadas con rutas y referencias a restricciones del modelo. |
-| Ambigüedades | Las decisiones dependen del seguimiento de la conversación y su traslado manual al documento. | clarify conserva preguntas y respuestas junto al requisito; H003 muestra decisiones de identidad, resolución y auditoría. |
-| Constitución y consistencia | Revisión directa de documentos y código, sin una matriz homogénea por feature. | Gates del plan y análisis cruzado permiten detectar cambios de motor incompatibles antes de implementar; ADR-004 precedió a Constitución 2.0.0 y H004. |
-| Verbosidad | Menos archivos, con riesgo de mezclar diseño y trabajo pendiente. | Más artefactos y riesgo de repetición; se mantuvieron breves y con responsabilidades distintas. La cantidad de Markdown no es evidencia de calidad. |
+| Dimensión Comparada | SDD Manual (Iteración 1: `001`) | GitHub Spec Kit (Iteración 2 y Retos: `002`–`004`) |
+| :--- | :--- | :--- |
+| **Separación *QUÉ* vs. *CÓMO* vs. *TAREAS*** | Especificación y plan elaborados mediante conversación; las tareas quedaron dentro de `specs/plan.md`. | `spec.md` contiene comportamiento; `plan.md`, diseño; `tasks.md`, unidades ordenadas con rutas y referencias a restricciones del modelo. |
+| **Gestión de ambigüedades (`/speckit.clarify`)** | Las decisiones dependen del seguimiento de la conversación y su traslado manual al documento. | clarify conserva preguntas y respuestas junto al requisito; H003 muestra decisiones de identidad, resolución y auditoría. |
+| **Consistencia contra la Constitución (`/speckit.analyze`)** | Revisión directa de documentos y código, sin una matriz homogénea por feature. | Gates del plan y análisis cruzado permiten detectar cambios de motor incompatibles antes de implementar; ADR-004 precedió a Constitución 2.0.0 y H004. |
+| **Riesgo de verbosidad / exceso de Markdown** | Menos archivos, con riesgo de mezclar diseño y trabajo pendiente. | Más artefactos y riesgo de repetición; se mantuvieron breves y con responsabilidades distintas. La cantidad de Markdown no es evidencia de calidad. |
 
-Según la distinción de [Birgitta Böckeler](https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html), spec-first antepone especificación al código, spec-anchored la conserva para evolución y mantenimiento, y spec-as-source hace de ella la fuente editada por humanos. IncidentOps sigue un enfoque **spec-anchored**: conserva contratos anteriores, actualiza aclaraciones y comprueba regresiones al evolucionar. Esta clasificación es una valoración del proceso realizado; mantener archivos por sí solo no garantiza que sigan vigentes. El código y las pruebas todavía requieren revisión y correcciones directas.
+- **Análisis basado en MartinFowler.com (Birgitta Böckeler)**:
 
-La contención del volumen documental fue concreta: ROADMAP mantiene resultados de producto, los ADR registran una decisión estructural, la Constitución contiene normas transversales y las especificaciones expresan comportamiento. Los contratos agrupan detalles observables y tasks referencia el modelo sin copiar cuerpos de implementación. Las pruebas usan 120 minutos esperados de viernes a lunes, fechas fijas y baseline heredado; así detectan divergencias que una checklist aprobada no demuestra. La ausencia de Docker se registra como límite, evitando confundir documentación con ejecución.
+1. **¿En cuál de los niveles Spec-first, Spec-anchored o Spec-as-source se ubica IncidentOps y por qué?** Según la distinción de [Böckeler](https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html), spec-first antepone especificación al código, spec-anchored la conserva para evolución y mantenimiento, y spec-as-source hace de ella la fuente editada por humanos. IncidentOps sigue un enfoque **spec-anchored**: conserva contratos anteriores, actualiza aclaraciones y comprueba regresiones al evolucionar. Esta clasificación describe el proceso realizado; mantener archivos por sí solo no garantiza que sigan vigentes. El código y las pruebas todavía requieren revisión y correcciones directas.
 
----
-
-## 3. Workflows, Agent Skills, Arquitectura Hexagonal y razonamiento
-
-**Workflows frente a skills.** specify, clarify, plan, tasks, analyze e implement ordenan etapas y artefactos de una feature. hexagonal-architecture, bdd-acceptance y adr-writer aportan criterios reutilizables sobre fronteras, aceptación y decisiones. En este repositorio todos se integran en Codex mediante archivos SKILL.md de `.agents/skills/`; la distinción es su propósito, no dos formatos incompatibles. Codex presenta nombre y descripción y carga las instrucciones completas cuando activa una skill, según su [documentación oficial](https://learn.chatgpt.com/docs/build-skills). Descripciones con alcance y exclusiones facilitan elegirlas; las reglas específicas evitan cargar documentación indiscriminada, conforme a [Agent Skills](https://agentskills.io/skill-creation/best-practices).
-
-**Orden causal.** ADR-003 definió las fronteras antes de consolidar sus normas constitucionales. Para PostgreSQL, ADR-004 sustituyó parcialmente la exclusividad SQLite, y ambas constituciones pasaron a 2.0.0 antes de especificar H004. ADR-001 no existía: se formalizó el antecedente SQLite con fecha de registro actual, sin inventar una aprobación histórica. Aceptar arquitectura no equivale a probar su implementación.
-
-**Valor hexagonal.** IncidentService coordina triaje, altas, resumen y SLA para FastAPI y Typer. IncidentRepositoryPort expresa operaciones con entidades del dominio; SQLite y PostgreSQL contienen SQL, transacciones y mapeo de fechas. H004 amplió infraestructura y salud sin modificar reglas del dominio. Un futuro MCP podrá reutilizar los mismos casos de uso, pero no se añadió infraestructura especulativa. Ruff vuelve verificables algunas fronteras de imports; no demuestra corrección transaccional ni reemplaza integración de cada motor.
-
-**Razonamiento y eficiencia.** clarify y plan requirieron más atención a consecuencias: rechazar identidad frente a actualizar, distinguir estado actual de auditoría histórica y preservar offset al cambiar de motor. analyze aportó la revisión de consistencia previa. implement convirtió esas decisiones en cambios pequeños y pruebas fallidas antes del comportamiento. No se midió un modelo rápido frente a otro de razonamiento; no hay evidencia para atribuir ahorro a un cambio de modelo. Una comparación futura debería mantener el mismo caso y criterios y medir tiempo, costo y correcciones, además de resultados de pytest.
+2. **¿Qué técnicas se aplicaron para evitar aprobar especificaciones verbosas a ciegas?** `docs/ROADMAP.md` conserva resultados de producto; los ADR registran una decisión estructural; la Constitución contiene normas transversales y `spec.md` expresa comportamiento. clarify se centró en decisiones observables; plan fijó fronteras y restricciones; tasks referencia el modelo sin copiar implementación. Los contratos agrupan detalles de interfaz. Las pruebas usan 120 minutos esperados de viernes a lunes, fechas fijas y baseline heredado: detectan divergencias que una checklist aprobada no demuestra. La falta inicial de Docker quedó registrada y luego se añadió integración real, separando documentación de ejecución.
 
 ---
 
-## 4. Evidencia de verificación determinista
+## 3. *Commands* vs. *Agent Skills*, Arquitectura Hexagonal, ADRs y Uso de *Reasoning*
+
+- **Diferencia entre *Commands* (`/speckit.*`) y *Agent Skills* (`hexagonal-architecture`, `bdd-acceptance`, `adr-writer`)**: specify, clarify, plan, tasks, analyze e implement ordenan etapas y artefactos de una feature. Las tres skills de proyecto aportan criterios reutilizables sobre fronteras, aceptación y decisiones. En este repositorio ambos tipos de flujo se integran en Codex mediante archivos `SKILL.md` de `.agents/skills/`; se distinguen por su propósito. Codex presenta nombre y descripción y carga las instrucciones completas cuando activa una skill, según su [documentación oficial](https://learn.chatgpt.com/docs/build-skills). Descripciones con alcance y exclusiones facilitan elegirlas; las reglas específicas evitan cargar documentación indiscriminada, conforme a [Agent Skills](https://agentskills.io/skill-creation/best-practices).
+
+  El orden **ADR → Constitución → Hito** evita diseñar contra normas incompatibles. ADR-003 definió las fronteras antes de consolidarlas en `docs/constitution.md`. ADR-004 sustituyó parcialmente la exclusividad SQLite, y ambas constituciones, incluida `.specify/memory/constitution.md`, pasaron a 2.0.0 antes de especificar H004. ADR-001 no existía: se formalizó el antecedente SQLite con fecha de registro actual, sin inventar una aprobación histórica. Aceptar arquitectura no equivale a probar su implementación.
+
+- **Valor de la Arquitectura Hexagonal**: `IncidentService` coordina triaje, altas, resumen y SLA para FastAPI y Typer. `IncidentRepositoryPort` expresa operaciones con entidades del dominio; SQLite y PostgreSQL contienen SQL, transacciones y mapeo de fechas. H004 amplió infraestructura y salud sin modificar reglas del dominio. Un futuro MCP podrá reutilizar los mismos casos de uso sin copiar lógica. Ruff vuelve verificables algunas fronteras de imports; no demuestra corrección transaccional ni reemplaza integración de cada motor.
+
+- **Uso intencional de *Reasoning / Extended Thinking* en Codex**: `/speckit.clarify` y `/speckit.plan` requirieron mayor atención a consecuencias: rechazar identidad frente a actualizar, distinguir estado actual de auditoría histórica y preservar offset al cambiar de motor. `/speckit.analyze` aportó la revisión de consistencia previa. `/speckit.implement` convirtió esas decisiones en cambios pequeños y pruebas fallidas antes del comportamiento. No se registró una configuración de razonamiento extendido ni un cambio a un modelo rápido; por ello no se afirma una mejora medida de eficiencia entre modelos. Las tareas mecánicas con contratos definidos son candidatas para esa comparación futura, manteniendo el mismo caso y midiendo tiempo, costo, correcciones y resultados de pytest.
+
+---
+
+## 4. Evidencia de Verificación Determinista
 
 Ejecución local: Python 3.14.7, uv 0.12.9, Docker Compose v5.5.1. Los comandos usaron `--cache-dir .uv-cache --locked` para el entorno Windows. Las rutas absolutas del workspace se redujeron a relativas en la transcripción; se conservan las líneas y resultados. La advertencia existente de Starlette/httpx se mantiene visible.
 
-### Ruff: uv run ruff check src/
+- **Análisis estático de fronteras hexagonales (`uv run ruff check src/`)**:
 
 ```text
 All checks passed!
 ```
 
-### Pytest: uv run pytest -v (salida completa)
+- **Salida completa de `uv run pytest -v`**:
 
 ```text
 ============================= test session starts =============================
@@ -214,6 +222,8 @@ tests/test_spec_004_runtime_health.py::test_given_compose_when_validate_then_two
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 ======================= 122 passed, 1 warning in 7.09s ========================
 ```
+
+- **Evidencia de CLI Typer y containerización (`docker compose config` / `docker compose up --build`)**:
 
 ### CLI con SQLite aislado y datos sintéticos
 
