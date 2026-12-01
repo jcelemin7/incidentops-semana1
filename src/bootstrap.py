@@ -5,13 +5,22 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from threading import RLock
 
-from src.adapters.outbound.factory import create_incident_service, create_repository
+from src.adapters.outbound.factory import (
+    create_incident_service,
+    create_repository,
+    create_triage_service,
+)
 from src.application.ports import IncidentRepositoryPort
 from src.application.services import IncidentService
 
 
 def _open_repository() -> IncidentRepositoryPort:
     return create_repository(os.getenv("DATABASE_URL"))
+
+
+def triage_service(service: IncidentService | None = None) -> IncidentService:
+    """Presta el servicio inyectado o compone clasificación sin repositorio."""
+    return service if service is not None else create_triage_service()
 
 
 class IncidentServiceProvider:

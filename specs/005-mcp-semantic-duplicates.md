@@ -1,5 +1,7 @@
 # MCP y advertencias de duplicidad semántica
 
+**Relación con H005:** Este documento regula búsqueda y advertencias de duplicidad. [Triaje agéntico](005-langgraph-triage-agent/spec.md) incorpora clasificación con IA como responsabilidad separada, conservando los filtros y el respaldo de este detector.
+
 ## Alcance
 
 MCP comparte los casos de uso de REST y CLI. La búsqueda semántica y la

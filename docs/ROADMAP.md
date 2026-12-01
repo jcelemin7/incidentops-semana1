@@ -25,3 +25,9 @@ Registrar incidentes entrantes de forma persistente, advertir cuando exista otro
 Preparar el servicio para una ejecución reproducible en contenedores con una base de datos relacional dedicada y un chequeo real de conectividad operativa.
 
 **Resultado esperado:** reproducir la puesta en marcha y comprobar que el servicio puede conectarse efectivamente a la base de datos, más allá de que esté iniciado.
+
+## H005 — Triaje agéntico con respaldo determinista
+
+Clasificar severidad, componente, equipo y correlación comprendiendo el reporte y usando incidentes históricos similares como referencia, desde REST, CLI y MCP. Conservar el motor por reglas como respaldo automático cuando la clasificación con IA no esté disponible o resulte inválida.
+
+**Resultado esperado:** interpretar reportes parafraseados, mostrar las referencias históricas utilizadas y continuar respondiendo ante fallos de IA o ausencia de historial, sin registrar el triaje directo.

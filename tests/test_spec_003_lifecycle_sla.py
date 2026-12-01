@@ -47,7 +47,8 @@ def test_given_empty_origin_when_created_then_persisted_with_classification(life
     assert result["duplicate_group_key"] == "reporting-api:slow-response"
     assert result["created_at"] == "2026-11-06T17:00:00-05:00"
     assert result["resolved_at"] is None
-    assert "rationale" in result and len(result) == 12
+    assert "rationale" in result and len(result) == 14
+    assert result["triage_strategy"] == "heuristic_fallback" and result["similar_incident_ids"] == []
     repository = SQLiteIncidentRepository(str(lifecycle_environment))
     try:
         incident = repository.get_incident("INC-NEW")

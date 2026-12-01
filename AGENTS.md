@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-IncidentOps uses Python >=3.10 and `uv`. Pure rules and entities live in `src/domain/`; shared use cases and `typing.Protocol` ports live in `src/application/`. REST, CLI and MCP adapters are in `src/adapters/inbound/`; persistence, semantic search, duplicate detection and composition factories live in `src/adapters/outbound/`. `src/bootstrap.py` closes owned resources lazily. Root modules preserve legacy demonstrations. Tests, samples, specifications and decisions live in `tests/`, `data/`, `specs/` and `docs/adr/`.
+IncidentOps uses Python >=3.10 and `uv`. Pure rules, policies and entities live in `src/domain/`; shared use cases and `typing.Protocol` ports live in `src/application/`. REST, CLI and MCP adapters are in `src/adapters/inbound/`; persistence, semantic search, duplicate detection, AI triage and factories live in `src/adapters/outbound/`. `src/bootstrap.py` composes triage without a repository and closes owned resources lazily. Root modules preserve legacy demonstrations. Tests, samples, specifications and decisions live in `tests/`, `data/`, `specs/` and `docs/adr/`.
 
 ## Build, Test, and Development Commands
 
@@ -22,13 +22,15 @@ See README.md for `summary`, `create`, `sla`, stdin and readable output.
 
 Use four spaces, `snake_case` functions, `PascalCase` classes, uppercase constants, type annotations and Spanish docstrings. Dependencies point inward: adapters → application → domain. Keep SQL and drivers in outbound adapters. Follow hierarchical Ruff rules; preserve legacy contracts.
 
+ADR-005 permits AI classification through `TriageClassifierPort`; preserve deterministic rules as fallback. Retrieval is optional context, distinct from duplicate verification. Validate before AI or storage; keep triage available without database access.
+
 ## Testing Guidelines
 
-Use pytest, Given/When/Then, TestClient, CliRunner and MCP clients in `tests/test_spec_*.py` and `tests/test_week3_mcp_and_dedup_agent.py`. Isolate databases, clocks and AI doubles; cover interface parity, SLA, identity, semantic verification and fallback. Local tests require neither external AI nor PostgreSQL/Docker. Validate real integration separately. Never regenerate `tests/fixtures/triage_baseline.json` to hide regressions. No coverage threshold is configured.
+Use pytest, Given/When/Then, TestClient, CliRunner and MCP clients in `tests/test_spec_*.py` and `tests/test_week3_mcp_and_dedup_agent.py`. Isolate databases, clocks, credentials and AI doubles; cover interface parity, SLA, identity, semantic verification and fallback. Local tests require neither external AI nor PostgreSQL/Docker. Validate real integration separately. Never regenerate `tests/fixtures/triage_baseline.json` to hide regressions. Triage CLI content errors use exit 1; syntax/source errors use exit 2. No coverage threshold is configured.
 
 ## Commit & Pull Request Guidelines
 
-Use concise Spanish commit subjects describing behavior. PRs explain changes, validation and related specs/ADRs. Keep both constitutions synchronized; new database engines require a prior ADR. Codex workflows and project skills live in `.agents/skills/`. Record actual assisted work and evidence in CONTEXT_LOG.md and SDD_LOG.md.
+Use concise Spanish commit subjects describing behavior. PRs explain changes, validation and related specs/ADRs. Keep both constitutions synchronized; new database engines require a prior ADR. Codex workflows and project skills live in `.agents/skills/`. Record technical decisions, results and reproducible evidence in CONTEXT_LOG.md and SDD_LOG.md. Exclude chat transcripts, prompts, attachment references and personal requests from project records.
 
 ## Security & Configuration
 

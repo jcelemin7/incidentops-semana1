@@ -12,6 +12,12 @@ from src.adapters.inbound.cli import create_cli
 from src.application.services import IncidentService
 
 
+@pytest.fixture(autouse=True)
+def isolate_ai_credentials(monkeypatch):
+    """Ninguna prueba hereda credenciales reales del entorno de ejecución."""
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+
 @pytest.fixture
 def service():
     return IncidentService()

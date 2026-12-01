@@ -20,6 +20,7 @@ _TEAM_BY_COMPONENT: Dict[str, RecommendedTeam] = {
     "frontend-ui": "Backend-Core",
     "reporting-api": "Backend-Core",
 }
+TEAM_BY_COMPONENT = _TEAM_BY_COMPONENT
 
 
 def _normalize(raw_text: str) -> str:

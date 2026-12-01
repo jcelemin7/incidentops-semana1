@@ -5,6 +5,8 @@ from datetime import datetime
 from typing import Literal, Optional
 
 SeverityLevel = Literal["P0", "P1", "P2", "P3"]
+ComponentName = Literal["payments-gateway", "auth-identity", "database-cluster", "infra-certificates", "frontend-ui", "reporting-api"]
+TriageStrategy = Literal["heuristic", "langgraph_agent", "heuristic_fallback"]
 IncidentStatus = Literal["OPEN", "IN_PROGRESS", "ESCALATION_REQUIRED", "RESOLVED"]
 ACTIVE_INCIDENT_STATUSES: tuple[IncidentStatus, ...] = (
     "OPEN", "IN_PROGRESS", "ESCALATION_REQUIRED",
@@ -53,7 +55,7 @@ class SLAEvaluation:
 
 @dataclass(frozen=True)
 class TriageResult:
-    """Clasificación, enrutamiento y correlación reproducibles de un reporte."""
+    """Clasificación, enrutamiento y procedencia de un reporte."""
 
     incident_id: str
     severity: SeverityLevel
@@ -63,6 +65,8 @@ class TriageResult:
     duplicate_group_key: str
     # Campo legado: no representa un experimento de Self-Consistency ejecutado.
     consistency_ratio: float = 1.0
+    strategy: TriageStrategy = "heuristic"
+    similar_incident_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -107,6 +111,8 @@ class IncidentCreatedResult:
     duplicate_group_key: str
     is_duplicate: bool
     duplicate_of: list[str]
+    triage_strategy: TriageStrategy = "heuristic"
+    similar_incident_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

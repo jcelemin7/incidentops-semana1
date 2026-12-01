@@ -43,7 +43,7 @@ El análisis previo verificó FR-001–FR-007, NFR-001–NFR-004 y SC-001–SC-0
 | Dimensión Comparada | SDD Manual (Iteración 1: `001`) | GitHub Spec Kit (Iteración 2 y Retos: `002`–`004`) |
 | :--- | :--- | :--- |
 | **Separación *QUÉ* vs. *CÓMO* vs. *TAREAS*** | Especificación y plan redactados manualmente; las tareas quedaron dentro de `specs/plan.md`. | `spec.md` contiene comportamiento; `plan.md`, diseño; `tasks.md`, unidades ordenadas con rutas y referencias a restricciones del modelo. |
-| **Gestión de ambigüedades (`/speckit.clarify`)** | Las decisiones se incorporan manualmente al documento, sin una etapa formal de aclaración. | clarify conserva preguntas y respuestas junto al requisito; H003 muestra decisiones de identidad, resolución y auditoría. |
+| **Gestión de ambigüedades (`/speckit.clarify`)** | Las decisiones se incorporan manualmente al documento, sin una etapa formal de aclaración. | clarify consolida reglas junto al requisito; H003 define identidad, resolución y auditoría sin transcribir diálogos. |
 | **Consistencia contra la Constitución (`/speckit.analyze`)** | Revisión directa de documentos y código, sin una matriz homogénea por feature. | Gates del plan y análisis cruzado permiten detectar cambios de motor incompatibles antes de implementar; ADR-004 precedió a Constitución 2.0.0 y H004. |
 | **Riesgo de verbosidad / exceso de Markdown** | Menos archivos, con riesgo de mezclar diseño y trabajo pendiente. | Más artefactos y riesgo de repetición; se mantuvieron breves y con responsabilidades distintas. La cantidad de Markdown no es evidencia de calidad. |
 
@@ -439,3 +439,27 @@ cortocircuito evita llamadas innecesarias al LLM y el fallback mantiene registro
 léxico ante fallos. Severidad, componente y equipo permanecen determinados por
 el triaje vigente; la mejora de duplicados no corrige esa clasificación literal.
 El procedimiento de conexión y los límites técnicos están en `docs/mcp.md`.
+
+### Triaje intercambiable — 2026-12-01
+
+ADR-005 y Constitución 3.0.0 habilitan clasificación externa por puerto con
+respaldo determinista. La feature `005-langgraph-triage-agent` incluye
+especificación, aclaraciones de contrato, plan, modelo, contratos y 19 tareas.
+El análisis previo cubrió 14 requisitos y 6 criterios de éxito sin bloqueos.
+
+La clasificación se comparte entre triaje/registro y REST/CLI/MCP. Historial
+opcional de tres abiertos/resueltos (0.45) y detección de cinco abiertos (0.50)
+mantienen responsabilidades distintas. Los metadatos son aditivos; el baseline
+se conserva. CLI usa 1 para contenido inválido y 2 para sintaxis/fuente incorrecta.
+
+Verificación: `All checks passed!`; `184 passed, 17 warnings in 11.21s`.
+Las advertencias corresponden a LangSmith/Python 3.14. Seis casos reales por MCP
+stdio verificaron paráfrasis, enrutamiento de cuenta individual, exposición entre
+empresas, referencias históricas y respaldo sin clave. REST y CLI del contenedor
+actualizado también devolvieron P0 para caída global parafraseada.
+
+`TRIAGE_AGENT_LOG.md` contiene salidas completas y límites observados. La
+verificación independiente se completó desde sesiones nuevas de Codex CLI que
+invocaron las herramientas MCP reales. Se conservan el respaldo inicial del caso
+5 y su confirmación posterior con langgraph_agent y referencias recién creadas.
+La evidencia de esas sesiones se distingue de la prueba de cliente stdio.

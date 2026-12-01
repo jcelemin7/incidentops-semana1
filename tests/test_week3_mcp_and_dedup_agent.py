@@ -272,6 +272,9 @@ def test_given_no_semantic_store_when_mcp_searches_then_unavailable(mcp_tools):
 def test_given_runtime_configuration_when_factory_builds_then_optional_semantics(mode, monkeypatch, caplog):
     from src.adapters.outbound.factory import create_incident_service
     from src.application.services import SemanticSearchUnavailableError
+    from src.domain.triage_classifier import RuleBasedTriageClassifier
+
+    monkeypatch.setattr("src.adapters.outbound.factory.create_triage_classifier", lambda store: RuleBasedTriageClassifier())
 
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     if mode in ("postgres_key", "postgres_store_failed", "sqlite"):

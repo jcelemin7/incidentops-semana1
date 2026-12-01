@@ -11,7 +11,7 @@
 
 El cálculo actual de `evaluate_sla_status` contabiliza tiempo continuo para todas las severidades, sin aplicar la configuración `operates_24x7` de la política SLA. Esto sobreestima el tiempo consumido por incidentes P2 y P3 durante noches y fines de semana, y puede provocar incumplimientos y escalaciones incorrectos.
 
-Las reglas de negocio son: P0 y P1 consumen tiempo continuo (24/7); P2 y P3 consumen únicamente minutos de lunes a viernes entre las 08:00 y las 18:00. No se excluyen festivos, pues no existe un calendario de festivos definido para el taller.
+Las reglas de negocio son: P0 y P1 consumen tiempo continuo (24/7); P2 y P3 consumen únicamente minutos de lunes a viernes entre las 08:00 y las 18:00. No se excluyen festivos porque el servicio no dispone de un calendario de festivos.
 
 Se debe preservar la firma `evaluate_sla_status(incident: Incident, reference_time: datetime) -> SLAEvaluation`, los atributos del modelo `SLAEvaluation` y la integración con el repositorio. Solo se permiten librerías estándar de Python. El cálculo debe ser determinista, explícito en sus límites temporales y verificable con pruebas reproducibles.
 

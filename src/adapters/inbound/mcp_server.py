@@ -15,14 +15,13 @@ from mcp.server.mcpserver.exceptions import ToolError
 from src.application.ports import IncidentAlreadyExistsError
 from src.application.services import (
     IncidentNotFoundError,
-    IncidentService,
     SemanticSearchUnavailableError,
     ValidationError,
 )
-from src.bootstrap import IncidentServiceProvider
+from src.bootstrap import IncidentServiceProvider, triage_service
 
 _services = IncidentServiceProvider()
-_triage_service = IncidentService()
+_triage_service = triage_service()
 _logger = logging.getLogger(__name__)
 
 
@@ -66,7 +65,7 @@ def _invoke(action: Callable[[], object]) -> dict[str, Any] | list[dict[str, Any
 
 @mcp.tool()
 def triage_incident(incident_id: str, raw_text: str) -> dict[str, Any]:
-    """Clasifica y enruta un reporte sin persistirlo ni abrir una base de datos.
+    """Clasifica un reporte sin persistirlo, con historial semántico opcional.
 
     Use esta herramienta para analizar impacto, severidad y equipo antes de registrar.
 
@@ -76,11 +75,17 @@ def triage_incident(incident_id: str, raw_text: str) -> dict[str, Any]:
 
     Returns:
         Diccionario con incident_id, severity P0-P3, component, rationale,
-        recommended_team y duplicate_group_key. Una clasificación provisional es éxito.
+        recommended_team, duplicate_group_key, strategy y similar_incident_ids.
+        strategy es langgraph_agent con IA válida o heuristic_fallback ante falta
+        de clave, error/timeout o salida inválida; el modo heredado usa heuristic.
+        Las referencias incluyen hasta tres incidentes abiertos o resueltos;
+        son contexto recuperado, no confirmación de duplicidad. Un fallo de
+        búsqueda permite clasificar el texto y una clasificación provisional es éxito.
 
     Errors:
         ToolError con VALIDATION_ERROR si la entrada es inválida; INTERNAL_ERROR
-        ante un fallo inesperado. No registra el incidente ni consulta duplicados.
+        ante un fallo inesperado ajeno al respaldo. No registra ni verifica
+        duplicados. La ausencia de base de datos no bloquea este triaje.
     """
     result = _invoke(lambda: _triage_service.triage_incident(incident_id, raw_text))
     result.pop("consistency_ratio", None)
@@ -109,14 +114,24 @@ def create_incident(
     Returns:
         Diccionario con incident_id, title, component, severity, status, created_at,
         resolved_at, rationale, recommended_team, duplicate_group_key, is_duplicate
-        y duplicate_of. Las fechas incluyen offset; duplicate_of contiene IDs abiertos.
+        y duplicate_of, más triage_strategy y similar_incident_ids. Las fechas
+        incluyen offset; duplicate_of contiene IDs abiertos verificados por el
+        detector. triage_strategy identifica langgraph_agent o heuristic_fallback
+        (heuristic en modo heredado); el historial de hasta tres abiertos/resueltos
+        aporta contexto sin confirmar duplicidad. Error/timeout del modelo, falta
+        de clave o salida inválida activan respaldo determinista; un fallo de
+        búsqueda permite clasificar sin historial. Registrar sigue requiriendo BD.
 
     Errors:
         ToolError con VALIDATION_ERROR por entradas vacías o fechas inválidas;
         INCIDENT_ALREADY_EXISTS por ID repetido (409 en REST), sin sobrescritura;
         INTERNAL_ERROR si no puede acceder al origen o falla la operación.
     """
-    return _invoke(lambda: _services.get().create_incident(title, raw_text, incident_id, created_at))
+    def register():
+        created, _ = _triage_service.validate_create_input(title, raw_text, incident_id, created_at)
+        return _services.get().create_incident(title, raw_text, incident_id, created)
+
+    return _invoke(register)
 
 
 @mcp.tool()

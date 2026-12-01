@@ -9,7 +9,7 @@
 Extender el puerto y el adaptador SQLite existentes para registrar incidentes,
 buscar equivalentes abiertos y recuperar registros para auditar SLA. REST y CLI
 delegan exclusivamente en IncidentService. Los identificadores existentes se
-rechazan; las fechas conservan las decisiones explícitas del usuario.
+rechazan; las fechas conservan la zona operativa y los límites de auditoría vigentes.
 
 ## Technical Context
 

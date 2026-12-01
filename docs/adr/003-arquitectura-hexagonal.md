@@ -3,6 +3,7 @@
 - **Estado**: Aceptado
 - **Fecha**: 2026-11-21
 - **Autor(es)**: Equipo IncidentOps (redacción asistida por Codex)
+- **Reemplazado parcialmente por**: [ADR-005](005-agente-triaje-langgraph-con-fallback.md), respecto a la exclusividad del triaje por reglas; las fronteras y la dirección de dependencias permanecen vigentes.
 
 ---
 

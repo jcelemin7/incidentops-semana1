@@ -7,7 +7,16 @@ from src.domain.models import (
     Incident,
     IncidentStatus,
     SimilarIncidentMatch,
+    TriageResult,
 )
+
+
+@runtime_checkable
+class TriageClassifierPort(Protocol):
+    """Clasificación intercambiable independiente de transporte y proveedor."""
+
+    def classify(self, incident_id: str, raw_text: str) -> TriageResult:
+        ...
 
 
 class IncidentAlreadyExistsError(Exception):

@@ -5,7 +5,12 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
-from src.domain.models import IncidentStatus, RecommendedTeam, SeverityLevel
+from src.domain.models import (
+    IncidentStatus,
+    RecommendedTeam,
+    SeverityLevel,
+    TriageStrategy,
+)
 
 
 class HealthResponse(BaseModel):
@@ -20,7 +25,7 @@ class TriageRequest(BaseModel):
     raw_text: str
 
 
-class TriageResponse(BaseModel):
+class _TriageFields(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     incident_id: str
@@ -29,6 +34,11 @@ class TriageResponse(BaseModel):
     rationale: str
     recommended_team: RecommendedTeam
     duplicate_group_key: str
+
+
+class TriageResponse(_TriageFields):
+    strategy: TriageStrategy = "heuristic"
+    similar_incident_ids: list[str] = Field(default_factory=list)
 
 
 class ErrorDetail(BaseModel):
@@ -81,13 +91,15 @@ class CreateIncidentRequest(BaseModel):
     resolved_at: str | None = None
 
 
-class IncidentCreatedResponse(TriageResponse):
+class IncidentCreatedResponse(_TriageFields):
     title: str
     status: IncidentStatus
     created_at: datetime
     resolved_at: datetime | None
     is_duplicate: bool
     duplicate_of: list[str]
+    triage_strategy: TriageStrategy = "heuristic"
+    similar_incident_ids: list[str] = Field(default_factory=list)
 
     @field_serializer("created_at", "resolved_at")
     def serialize_dates(self, value: datetime | None) -> str | None:

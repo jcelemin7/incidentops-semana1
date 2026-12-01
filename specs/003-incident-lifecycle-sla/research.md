@@ -1,6 +1,6 @@
 # Decisiones de diseño H003
 
-- **Registro:** INSERT estricto y clave primaria; se descarta sobrescribir mediante upsert porque el usuario eligió rechazo 409. El adaptador traduce conflictos de identidad a un error del puerto, incluso ante carreras entre comprobación e inserción.
+- **Registro:** INSERT estricto y clave primaria; una identidad existente se rechaza con HTTP 409 en lugar de sobrescribirse mediante upsert. El adaptador traduce conflictos de identidad a un error del puerto, incluso ante carreras entre comprobación e inserción.
 - **Esquema:** añadir columnas nullable a la tabla existente, sin borrar datos ni reclasificar registros antiguos sin texto original. Crear idx_incidents_dup_key sobre clave y estado. Las migraciones se serializan con una transacción SQLite.
 - **Correlación:** igualdad de clave sobre estados abiertos; no es fusión ni restricción de unicidad. La advertencia usa los registros confirmados visibles al consultar; no garantiza exclusión mutua entre reportes equivalentes concurrentes.
 - **Tiempo:** usar un único reloj inyectable y generador de ID sustituible para pruebas. Respetar Colombia para naïve y las zonas explícitas de creación. La auditoría mide hasta el menor instante entre referencia y cierre; conserva el estado actual para escalamiento.

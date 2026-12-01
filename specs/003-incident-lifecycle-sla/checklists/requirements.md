@@ -32,4 +32,4 @@
 ## Notes
 
 16/16 comprobaciones satisfechas tras resolver FR-005, FR-006 y FR-008.
-Las tres decisiones del usuario están integradas en requisitos y escenarios.
+Las reglas de identidad, resolución y auditoría están integradas en requisitos y escenarios.

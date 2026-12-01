@@ -18,6 +18,7 @@ from src.application.services import ValidationError
 FIELDS = {
     "incident_id", "severity", "component", "rationale",
     "recommended_team", "duplicate_group_key",
+    "strategy", "similar_incident_ids",
 }
 
 
@@ -45,13 +46,16 @@ def test_given_payments_outage_when_classified_then_interfaces_match(client, run
         "rationale": "HTTP 502 en cobros con evidencia de interrupción compartida: P0.",
         "recommended_team": "Backend-Core",
         "duplicate_group_key": "payments-gateway:http-502-payments",
+        "strategy": "heuristic", "similar_incident_ids": [],
     }
 
 
 def test_given_canonical_reports_when_migrated_then_baseline_is_preserved(client, runner, cli, baseline):
     """Escenario: regresión del motor; todas las expectativas son previas a la migración."""
     for case in baseline:
-        assert classify_both(client, runner, cli, case["input"]) == case["expected"]
+        actual = classify_both(client, runner, cli, case["input"])
+        assert {key: actual[key] for key in case["expected"]} == case["expected"]
+        assert actual["strategy"] == "heuristic" and actual["similar_incident_ids"] == []
 
 
 def test_given_unknown_report_when_classified_then_provisional_success(client, runner, cli):
@@ -100,7 +104,7 @@ def test_given_length_boundary_when_classified_then_exact_limit_allowed(client, 
     report[field] += "ñ"
     assert client.post("/triage", json=report).status_code == 422
     result = runner.invoke(cli, ["triage", "--incident-id", report["incident_id"], "--text", report["raw_text"]])
-    assert result.exit_code == 2
+    assert result.exit_code == 1
     assert result.stdout == ""
     assert field in result.stderr
 
@@ -116,7 +120,7 @@ def test_given_invalid_field_when_submitted_then_validation_error(client, runner
     assert field in [detail["field"] for detail in response.json()["error"]["details"]]
     if isinstance(value, str):
         result = runner.invoke(cli, ["triage", "--incident-id", report["incident_id"], "--text", report["raw_text"]])
-        assert result.exit_code == 2
+        assert result.exit_code == 1
         assert result.stdout == ""
         assert result.stderr
 
@@ -153,7 +157,7 @@ def test_given_multiline_stdin_when_classified_then_same_result(client, runner, 
     assert json.loads(result.stdout) == expected
     for options, stdin_text in [([], None), (["--text", "x", "--stdin"], "x"), (["--stdin"], "")]:
         invalid = runner.invoke(cli, ["triage", "--incident-id", "I", *options], input=stdin_text)
-        assert invalid.exit_code == 2
+        assert invalid.exit_code == (1 if options == ["--stdin"] else 2)
         assert invalid.stdout == ""
         assert invalid.stderr
 

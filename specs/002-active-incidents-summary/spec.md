@@ -5,12 +5,12 @@
 **Status**: Implementado y verificado el 2026-11-24.
 **Input**: Consultar incidentes actualmente activos, incumplimientos de SLA y filtrado por componente desde web y terminal.
 
-## Clarifications
+## Reglas del contrato
 
-### Session 2026-11-24
-
-- Q: ¿Las fechas sin zona representan hora de Colombia o UTC? → A: Hora de Colombia, UTC−05:00; recomendación aceptada por el usuario.
-- Revisión: alcance, estados, criterios de vacío y paridad están definidos abajo; no hay otras ambigüedades críticas. Los valores por defecto se registran como supuestos, no como respuestas del usuario.
+- Las fechas sin zona representan hora de Colombia, UTC−05:00; las fechas con
+  desplazamiento explícito conservan su instante.
+- Alcance, estados, criterios de resultado vacío y paridad se definen en los
+  requisitos y escenarios siguientes. Los valores por defecto figuran como supuestos.
 
 ## User Scenarios & Testing *(mandatory)*
 

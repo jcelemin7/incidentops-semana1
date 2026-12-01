@@ -31,5 +31,5 @@
 
 ## Notes
 
-16/16 comprobaciones satisfechas. La zona operativa fue elegida explícitamente
-por el usuario; los demás valores por defecto se declaran como supuestos.
+16/16 comprobaciones satisfechas. La zona operativa UTC−05:00 está definida en
+el contrato; los demás valores por defecto se declaran como supuestos.

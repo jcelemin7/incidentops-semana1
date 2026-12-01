@@ -26,7 +26,8 @@ Sin configuración no se permiten orígenes de navegador adicionales; no se admi
 La CLI funciona sin servidor HTTP. Para texto multilínea usa `--stdin` en lugar
 de `--text`, por ejemplo `Get-Content reporte.txt -Raw -Encoding utf8 | uv run incidentops triage --incident-id INC-1001 --stdin --json`.
 Omite `--json` para obtener salida legible. Los códigos de salida son 0 (éxito),
-2 (entrada inválida) y 1 (fallo inesperado). Un P0 o P2 provisional es un resultado exitoso.
+1 (contenido inválido o fallo operativo) y 2 (sintaxis u origen de texto incorrectos).
+Un P0 o P2 provisional es un resultado exitoso.
 
 ---
 
@@ -109,7 +110,22 @@ incrustar claves. Consulta [la guía MCP](docs/mcp.md) para conectarlo.
 Con PostgreSQL y Gemini configurados, pgvector recupera candidatos y LangGraph
 verifica equivalencia; sin candidatos no llama al LLM y ante fallos usa la
 heurística. La indexación fallida no revierte el registro. SQLite y las pruebas
-locales funcionan sin IA externa. El triaje y el SLA conservan sus reglas.
+locales funcionan sin IA externa. El detector no reclasifica incidentes y el SLA
+conserva sus reglas.
+
+## H005: triaje agéntico con respaldo determinista
+
+Con Gemini configurado, triaje y registro utilizan el mismo clasificador con
+historial opcional de hasta tres incidentes abiertos o resueltos. Sin clave,
+ante error/timeout o salida inválida, responden mediante las reglas existentes.
+Una caída del historial no impide clasificar el reporte.
+
+Triaje añade `strategy` y `similar_incident_ids`; creación añade `triage_strategy`
+y las referencias, separadas de los duplicados. Para cargar la configuración
+local al ejecutar comandos, utiliza `uv run --env-file .env incidentops`.
+Consulta [la especificación H005](specs/005-langgraph-triage-agent/spec.md),
+[sus contratos](specs/005-langgraph-triage-agent/contracts/triage.md) y
+[ADR-005](docs/adr/005-agente-triaje-langgraph-con-fallback.md).
 
 ## Flujo de especificación y calidad
 
@@ -179,7 +195,7 @@ uv run python -m src.triage_rules
 ```
 
 ### 4. Verificación del Cálculo Determinista de SLA (`src/sla_calculator.py`)
-Ejecuta la demostración del cálculo de SLA actual (donde se evidencia el bug de horario hábil en tickets `P2`/`P3`):
+Ejecuta la demostración del cálculo de SLA y sus presupuestos por severidad:
 
 ```bash
 uv run python -m src.sla_calculator

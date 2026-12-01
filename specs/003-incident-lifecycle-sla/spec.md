@@ -5,15 +5,13 @@
 **Status**: Implementado y verificado el 2026-11-24.
 **Input**: Guardar incidentes al llegar, avisar de equivalentes abiertos y consultar su SLA desde web y terminal.
 
-## Clarifications
+## Reglas del contrato
 
-### Session 2026-11-24
-
-- Decisión temporal vigente: las fechas sin zona representan hora de Colombia (UTC−05:00), elegida por el usuario.
-- La selección del entorno de trabajo está resuelta: todo el flujo se realiza con Codex.
-- Q: ¿Qué ocurre si se registra un identificador que ya existe? → A: Rechazar con HTTP 409 o salida CLI 1, sin modificar el incidente existente.
-- Q: ¿Se permite crear un incidente directamente como RESOLVED? → A: Sí, exigiendo resolved_at igual o posterior a created_at.
-- Q: ¿Hasta cuándo se cuenta el SLA si la consulta precede al cierre de un incidente ya resuelto? → A: Hasta reference_time; si la consulta es posterior al cierre, se limita a resolved_at.
+- Las fechas sin zona representan hora de Colombia (UTC−05:00).
+- Una identidad existente produce HTTP 409 o salida CLI 1, sin modificar el incidente.
+- Crear directamente en RESOLVED exige `resolved_at` igual o posterior a `created_at`.
+- El SLA se mide hasta el menor instante entre `reference_time` y `resolved_at`
+  cuando existe cierre; no se reconstruyen estados históricos.
 
 ## User Scenarios & Testing *(mandatory)*
 

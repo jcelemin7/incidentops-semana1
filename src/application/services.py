@@ -12,6 +12,7 @@ from src.application.ports import (
     IncidentAlreadyExistsError,
     IncidentRepositoryPort,
     IncidentSemanticSearchPort,
+    TriageClassifierPort,
 )
 from src.domain.models import (
     ActiveIncidentItem,
@@ -73,10 +74,12 @@ class IncidentService:
         id_factory: Callable[[], str] | None = None,
         semantic_store: IncidentSemanticSearchPort | None = None,
         duplicate_detector: DuplicateDetectorPort | None = None,
+        triage_classifier: TriageClassifierPort | None = None,
     ) -> None:
         self._repository = repository
         self._semantic_store = semantic_store
         self._duplicate_detector = duplicate_detector
+        self._triage_classifier = triage_classifier
         self._clock = clock if clock is not None else lambda: datetime.now(OPERATIONAL_TIMEZONE)
         self._id_factory = id_factory if id_factory is not None else lambda: "INC-" + uuid4().hex[:8].upper()
 
@@ -154,21 +157,18 @@ class IncidentService:
             ("incident_id", incident_id, 128),
             ("raw_text", raw_text, 10_000),
         )
-        return classify_incident_report(incident_id, raw_text)
+        if self._triage_classifier is None:
+            return classify_incident_report(incident_id, raw_text)
+        return self._triage_classifier.classify(incident_id, raw_text)
 
-    def create_incident(
-        self,
-        title: str,
-        raw_text: str,
-        incident_id: str | None = None,
-        created_at: str | datetime | None = None,
-        status: IncidentStatus = "OPEN",
+    def _prepare_creation(
+        self, title: str, raw_text: str, incident_id: str | None = None,
+        created_at: str | datetime | None = None, status: IncidentStatus = "OPEN",
         resolved_at: str | datetime | None = None,
-    ) -> IncidentCreatedResult:
-        """Valida y registra una nueva identidad, sin fusionar equivalentes."""
-        _validate_text(("title", title, None))
-        identity = incident_id if incident_id is not None else self._id_factory()
-        triage = self.triage_incident(identity, raw_text)
+    ) -> tuple[datetime, datetime | None]:
+        _validate_text(("title", title, None), ("raw_text", raw_text, 10_000))
+        if incident_id is not None:
+            _validate_text(("incident_id", incident_id, 128))
         if status not in get_args(IncidentStatus):
             raise ValidationError([{"field": "status", "message": "Estado no válido."}])
         created = self._parse_datetime(created_at, "created_at")
@@ -181,9 +181,33 @@ class IncidentService:
                 raise ValidationError([{"field": "resolved_at", "message": "No puede preceder a created_at."}])
         elif resolved_at is not None:
             raise ValidationError([{"field": "resolved_at", "message": "Solo corresponde a RESOLVED."}])
+        return created, resolved
+
+    def validate_create_input(
+        self, title: str, raw_text: str, incident_id: str | None = None,
+        created_at: str | datetime | None = None, status: IncidentStatus = "OPEN",
+        resolved_at: str | datetime | None = None,
+    ) -> tuple[datetime, datetime | None]:
+        """Valida y fija fechas una vez antes de resolver infraestructura, sin generar IDs."""
+        return self._prepare_creation(title, raw_text, incident_id, created_at, status, resolved_at)
+
+    def create_incident(
+        self,
+        title: str,
+        raw_text: str,
+        incident_id: str | None = None,
+        created_at: str | datetime | None = None,
+        status: IncidentStatus = "OPEN",
+        resolved_at: str | datetime | None = None,
+    ) -> IncidentCreatedResult:
+        """Valida y registra una nueva identidad, sin fusionar equivalentes."""
+        created, resolved = self._prepare_creation(title, raw_text, incident_id, created_at, status, resolved_at)
+        identity = incident_id if incident_id is not None else self._id_factory()
+        _validate_text(("incident_id", identity, 128))
         repository = self._require_repository()
         if repository.get_incident(identity) is not None:
             raise IncidentAlreadyExistsError("Ya existe un incidente con ese identificador.")
+        triage = self.triage_incident(identity, raw_text)
         incident = Incident(
             incident_id=identity, title=title, component=triage.component,
             severity=triage.severity, status=status, created_at=created,
@@ -207,6 +231,7 @@ class IncidentService:
             resolved_at=resolved, rationale=triage.rationale,
             recommended_team=triage.recommended_team, duplicate_group_key=triage.duplicate_group_key,
             is_duplicate=bool(duplicate_of), duplicate_of=duplicate_of,
+            triage_strategy=triage.strategy, similar_incident_ids=triage.similar_incident_ids,
         )
 
     def search_similar_incidents(self, query: str, limit: int = 5, only_open: bool = True) -> list[SimilarIncidentMatch]:

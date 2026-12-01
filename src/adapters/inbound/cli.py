@@ -12,13 +12,13 @@ from src.application.services import (
     IncidentService,
     ValidationError,
 )
-from src.bootstrap import incident_service_context
+from src.bootstrap import incident_service_context, triage_service
 
 
 def create_cli(service: IncidentService | None = None) -> typer.Typer:
     """Compone una CLI; la factory permite aislar errores en las pruebas."""
     application = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False)
-    incident_service = service if service is not None else IncidentService()
+    incident_service = triage_service(service)
 
     @application.callback()
     def main() -> None:
@@ -57,9 +57,10 @@ def create_cli(service: IncidentService | None = None) -> typer.Typer:
             # El campo legado sigue disponible internamente, pero no es contrato público.
             output = asdict(result)
             output.pop("consistency_ratio", None)
+            output["similar_incident_ids"] = list(result.similar_incident_ids)
         except ValidationError as exc:
             typer.echo("; ".join(f"{item['field']}: {item['message']}" for item in exc.details), err=True)
-            raise typer.Exit(code=2) from None
+            raise typer.Exit(code=2 if any(item["field"] == "source" for item in exc.details) else 1) from None
         except Exception:
             typer.echo("Error interno del servicio.", err=True)
             raise typer.Exit(code=1) from None
@@ -110,8 +111,9 @@ def create_cli(service: IncidentService | None = None) -> typer.Typer:
         json_output: bool = typer.Option(True, "--json/--human", help="JSON por defecto."),
     ) -> None:
         try:
+            created, resolved = incident_service.validate_create_input(title, text, incident_id, created_at, status, resolved_at)
             with incident_service_context(service) as use_case:
-                result = use_case.create_incident(title, text, incident_id, created_at, status, resolved_at)
+                result = use_case.create_incident(title, text, incident_id, created, status, resolved)
         except ValidationError as exc:
             typer.echo("; ".join(f"{item['field']}: {item['message']}" for item in exc.details), err=True)
             raise typer.Exit(code=1) from None
@@ -150,6 +152,8 @@ def _emit_lifecycle_result(output: dict, json_output: bool) -> None:
     for field, value in output.items():
         if isinstance(value, datetime):
             output[field] = value.isoformat()
+        elif isinstance(value, tuple):
+            output[field] = list(value)
     if json_output:
         typer.echo(json.dumps(output))
     else:

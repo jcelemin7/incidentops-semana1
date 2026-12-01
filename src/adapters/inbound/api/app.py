@@ -26,7 +26,7 @@ from src.application.services import (
     IncidentService,
     ValidationError,
 )
-from src.bootstrap import IncidentServiceProvider
+from src.bootstrap import IncidentServiceProvider, triage_service
 
 
 def _error_response(status: int, code: str, message: str, details: list) -> JSONResponse:
@@ -49,7 +49,7 @@ def create_app(
             services.close()
 
     application = FastAPI(title="IncidentOps", debug=False, lifespan=lifespan)
-    incident_service = service if service is not None else IncidentService()
+    incident_service = triage_service(service)
     origins = list(cors_origins) if cors_origins is not None else [
         origin.strip()
         for origin in os.getenv("INCIDENTOPS_CORS_ORIGINS", "").split(",")
@@ -128,7 +128,9 @@ def create_app(
         responses={422: {"model": ErrorResponse}, 409: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
     )
     def create(payload: CreateIncidentRequest) -> IncidentCreatedResponse:
-        return IncidentCreatedResponse.model_validate(services.get().create_incident(**payload.model_dump()))
+        values = payload.model_dump()
+        values["created_at"], values["resolved_at"] = incident_service.validate_create_input(**values)
+        return IncidentCreatedResponse.model_validate(services.get().create_incident(**values))
 
     @application.get(
         "/api/v1/incidents/{incident_id:path}/sla",

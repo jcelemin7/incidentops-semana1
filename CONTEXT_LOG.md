@@ -26,20 +26,12 @@ El módulo de SLA también tenía un error: para un P2 creado el viernes a las 1
 
 ![Figura 2. Resultado original del cálculo de SLA](evidencias/02_sla_original.png)
 
-### 1.1. Problemas del prompt inicial
+### 1.1. Criterios de clasificación
 
-La formulación inicial del problema era:
-
-> El archivo `triage_rules.py` funciona mal con algunos tickets del JSON. Agrégale el equipo recomendado y una clave para duplicados, y no pongas P0 cuando no sea urgente.
-
-La formulación tiene cuatro problemas:
-
-1. No explica qué condiciones corresponden a P0, P1, P2 y P3.
-2. Usa «urgente» como criterio, aunque una solicitud urgente para una persona no siempre es un incidente crítico.
-3. No indica cuáles son los equipos válidos ni el formato de la clave de duplicados.
-4. No incluye ejemplos para mostrar cómo tratar casos parecidos con consecuencias diferentes.
-
-La formulación mejorada incorpora reglas de severidad, valores permitidos, ejemplos y el contexto concreto del código.
+La clasificación debe definir condiciones para P0–P3, equipos válidos y formato
+de correlación. La urgencia expresada no determina por sí sola el impacto.
+Los casos de aceptación distinguen bloqueos individuales, degradación compartida,
+exposición entre empresas y solicitudes de mantenimiento.
 
 ### 1.2. Dos análisis con IA: Self-Consistency
 
@@ -56,45 +48,15 @@ No todo coincidió:
 
 Las severidades fueron consistentes, pero la asignación de equipos y la agrupación variaron. Por eso el código debe usar reglas claras. Además, **compartir una clave no prueba que dos reportes tengan la misma causa raíz**.
 
-**Figura 3. Primer análisis con IA:** captura de la respuesta con los criterios de clasificación.
+### 1.3. Contrato del clasificador por reglas
 
-![Figura 3. Análisis inicial de los incidentes con IA](evidencias/04_analisis_IA.png)
+`TriageResult` incorpora `recommended_team` y `duplicate_group_key`, conservando
+las firmas existentes. Los equipos son Backend-Core, Platform-SRE, Data-DBA y
+Security-IAM; la clave utiliza el formato `componente:síntoma`.
 
-### 1.3. Prompt mejorado para el triaje
-
-El prompt se organizó con etiquetas XML para separar la función que se quiere modificar, las reglas de negocio, los ejemplos y la tarea.
-
-```xml
-<role>
-Actúa como ingeniero de software especializado en Python y gestión de incidentes.
-</role>
-<context>
-Definición de classify_incident_report, modelo TriageResult y los diez incidentes.
-[Aquí se pega el bloque lsp_context obtenido con context_audit]
-</context>
-<domain_rules>
-P0: caída global crítica o exposición de datos entre empresas.
-P1: degradación severa de infraestructura compartida.
-P2: rendimiento degradado o bloqueo de una cuenta individual.
-P3: cambios visuales o mantenimiento preventivo en staging.
-Equipos: Backend-Core, Platform-SRE, Data-DBA, Security-IAM.
-La palabra "hoy" no es suficiente para asignar P0.
-La clave debe tener el formato component:symptom_category.
-</domain_rules>
-<examples>
-INC-1002: cuenta bloqueada -> P2 / Security-IAM.
-INC-1007: facturas de otra empresa por company_id -> P0 / Security-IAM.
-INC-1001 e INC-1006: misma clave para el error 502 en pagos.
-INC-1003 e INC-1008: misma clave para lentitud con muchos registros.
-</examples>
-<task>
-Refactoriza src/models.py y src/triage_rules.py.
-Agrega recommended_team y duplicate_group_key a TriageResult.
-Conserva las firmas existentes y explica los cambios.
-</task>
-```
-
-El clasificador propuesto sigue reglas deterministas. Primero tienen prioridad los casos de seguridad y las caídas graves; después se revisan la degradación, los bloqueos individuales y las solicitudes de mantenimiento. Las claves solo ayudan a buscar reportes relacionados.
+El baseline prioriza seguridad y caídas graves, seguidas de degradación, bloqueos
+individuales y mantenimiento. Las claves identifican candidatos relacionados,
+sin confirmar equivalencia de causa.
 
 ## 2. Cálculo del SLA: explorar, resumir y aplicar
 
@@ -110,59 +72,37 @@ Se compararon tres opciones: descontar del tiempo total los periodos no laborabl
 
 Con esta regla, un incidente creado fuera de horario empieza a consumir SLA al iniciar la siguiente jornada. Los sábados y domingos no suman minutos para P2/P3. La política actual no incluye un calendario de festivos.
 
-**Resumen de decisión para el cambio de contexto:**
-
-> Para P0/P1 se cuenta tiempo continuo. Para P2/P3 se suma el tiempo dentro de la jornada de lunes a viernes, de 08:00 a 18:00, recorriendo cada día. Se conserva la firma de `evaluate_sla_status` y se utiliza `datetime`. El escalamiento inicia desde el 75 % para incidentes abiertos y continúa si se supera el SLA. No se cuentan festivos especiales.
-
-**Figura 4. Resumen de la primera exploración (evidencia E12):** alternativas descartadas y decisión de cálculo por intervalos diarios, antes de revisar el código original.
-
-![Figura 4. Resumen destilado de la exploración SLA](evidencias/12_resumen_SLA.png)
-
 El código original calculaba tiempo continuo aunque la propiedad `operates_24x7` ya existía en la política. La versión corregida distingue ambos calendarios y mantiene `requires_escalation` tras el vencimiento mientras el incidente continúe abierto.
 
-### 2.2. Prompt para el ADR-002 y la implementación
+### 2.2. Contrato y decisión de cálculo
 
-```xml
-<context>
-[Bloque lsp_context de evaluate_sla_status]
-[Contenido de docs/adr/000-template.md]
-</context>
-<decision_summary>
-[Resumen anterior]
-</decision_summary>
-<constraints>
-Mantener la firma de evaluate_sla_status y utilizar la librería estándar.
-Cubrir días laborales, fines de semana y escalamiento.
-</constraints>
-<task>
-Redactar docs/adr/002-calculo-sla-horario-habil.md con Mermaid.
-Después, actualizar src/sla_calculator.py y comprobar al menos cinco casos.
-</task>
-```
-
-ADR-002 documenta el cálculo por intervalos diarios y su relación con las reglas del dominio. La figura 4 conserva el resumen de alternativas y de la decisión técnica.
+ADR-002 documenta los intervalos diarios. La implementación conserva la firma de
+`evaluate_sla_status` y utiliza `datetime` de la biblioteca estándar. La aceptación
+cubre jornadas, fines de semana, límites de SLA y escalamiento desde el 75 %.
 
 ### 2.3. Verificación del cálculo corregido
 
 La ejecución de `uv run python -m src.sla_calculator` muestra seis escenarios con resultado `OK`. Entre ellos están la creación de un P2 el viernes a las 17:00 y su evaluación el lunes a las 09:00 (**120 minutos**), un P2 creado el sábado (**60 minutos** hasta el lunes a las 09:00) y casos P0/P1 que se calculan en tiempo continuo.
 
-**Figura 5. Prueba del SLA corregido:** los seis escenarios muestran el resultado calculado y el valor esperado.
+**Figura 3. Prueba del SLA corregido:** los seis escenarios muestran el resultado calculado y el valor esperado.
 
-![Figura 5. Pruebas del cálculo de SLA](evidencias/10_SLA_corregido.png)
+![Figura 3. Pruebas del cálculo de SLA](evidencias/10_SLA_corregido.png)
 
 ## 3. Comparación de modelos y decisión técnica
 
 No se hizo una prueba controlada entre un modelo rápido y uno de razonamiento. La comparación realizada fue entre **dos respuestas independientes** sobre los mismos incidentes, no entre modelos distintos.
 
-Para tareas sencillas de redacción puede bastar un modelo rápido. Para analizar casos especiales y comparar soluciones puede ser útil uno con mayor capacidad de razonamiento. En ambos casos hay que revisar la respuesta con las reglas del ejercicio y ejecutar el código.
+Las respuestas generadas deben contrastarse con las políticas del dominio y las
+pruebas ejecutables. La reproducibilidad corresponde al baseline y al cálculo SLA.
 
 | Alternativa | Uso recomendado | Razón |
 |---|---|---|
 | Código determinista | Cálculo de SLA y umbral de escalamiento | Las reglas están definidas y deben dar siempre el mismo resultado. |
-| IA generativa | Apoyo para analizar reportes, prompts y decisiones | Ayuda con información en lenguaje natural, pero puede equivocarse. |
+| IA generativa | Análisis de reportes y decisiones | Interpreta lenguaje natural y requiere validación de sus resultados. |
 | ML clásico | Detección de patrones con datos históricos suficientes | Es útil si hay datos para entrenar y evaluar un modelo. |
 
-**Decisión:** mantener el cálculo de SLA y el triaje de este ejercicio con código determinista. La IA se utiliza como apoyo para el análisis y la elaboración de propuestas.
+**Decisión inicial:** conservar SLA y baseline de triaje deterministas. H005
+incorpora clasificación intercambiable con IA y respaldo por reglas, según ADR-005.
 
 ## 4. Auditoría de tokens
 
@@ -174,11 +114,11 @@ El comando `uv run python -m src.context_audit --symbol classify_incident_report
 | Búsqueda textual (`grep + read`) | 2 | 5.522 | 1.412 |
 | Contexto semántico estilo LSP/AST | Definición y referencias | 3.987 | 1.069 |
 
-Con LSP se usaron **87,0 % menos tokens** que leyendo todo el proyecto y **24,3 % menos** que con la búsqueda textual. La diferencia principal es que el prompt recibe la definición de la función y las partes relacionadas, sin cargar archivos completos que no hacen falta.
+Con LSP se usaron **87,0 % menos tokens** que leyendo todo el proyecto y **24,3 % menos** que con la búsqueda textual. El contexto de entrada contiene la definición de la función y las partes relacionadas, sin cargar archivos completos innecesarios.
 
-**Figura 6. Auditoría de contexto LSP:** la terminal muestra las tres estrategias de recuperación y las mediciones con `tiktoken`. Los valores corresponden al proyecto original, antes de los cambios.
+**Figura 4. Auditoría de contexto LSP:** la terminal muestra las tres estrategias de recuperación y las mediciones con `tiktoken`. Los valores corresponden al proyecto original, antes de los cambios.
 
-![Figura 6. Mediciones de tokens y extracción de contexto LSP](evidencias/03_auditoria_LSP.png)
+![Figura 4. Mediciones de tokens y extracción de contexto LSP](evidencias/03_auditoria_LSP.png)
 
 ### 4.1. Auditoría del cálculo de SLA
 
@@ -209,11 +149,11 @@ Para estos datos, el CSV delimitado usa **29,7 % menos tokens** que el JSON inde
 
 La ejecución de `uv run python -m src.triage_rules` muestra los diez incidentes con severidad, componente, equipo y clave de duplicados. Los pares `INC-1001/INC-1006` y `INC-1003/INC-1008` aparecen con la misma clave según la categoría del síntoma.
 
-**Figura 7. Motor de triaje corregido:** salida de la terminal con la clasificación y las claves de agrupación.
+**Figura 5. Motor de triaje corregido:** salida de la terminal con la clasificación y las claves de agrupación.
 
-![Figura 7. Resultado del motor de triaje corregido](evidencias/09_triaje_corregido.png)
+![Figura 5. Resultado del motor de triaje corregido](evidencias/09_triaje_corregido.png)
 
-El cálculo de SLA también se ejecutó en la terminal con seis casos `OK` (figura 5). Las auditorías de contexto de ambos módulos y la comparación de formatos quedaron registradas con los resultados medidos mediante `tiktoken` en las tablas de la sección 4.
+El cálculo de SLA también se ejecutó en la terminal con seis casos `OK` (figura 3). Las auditorías de contexto de ambos módulos y la comparación de formatos quedaron registradas con los resultados medidos mediante `tiktoken` en las tablas de la sección 4.
 
 ## Arquitectura y contratos — 2026-11-21
 
@@ -380,3 +320,30 @@ y CLI. api y db están saludables.
 
 El triaje sigue siendo literal: el reporte parafraseado conserva P2,
 reporting-api y Backend-Core. La detección semántica no reclasifica ni fusiona.
+
+## Clasificación intercambiable y respaldo — 2026-12-01
+
+H005 y ADR-005 incorporan clasificación mediante `TriageClassifierPort` y
+sincronizan ambas constituciones en 3.0.0. El dominio conserva reglas y política;
+LangGraph/Gemini permanecen en outbound. La composición de triaje no abre un
+repositorio y la búsqueda se inicializa al consultar. Registro valida antes de
+infraestructura y fija fechas una sola vez.
+
+Triaje añade `strategy` y creación `triage_strategy`; ambos devuelven hasta tres
+referencias de abiertos/resueltos. Una búsqueda vacía o fallida permite razonar
+sin historial. Error, timeout, falta de clave o salida inválida activan reglas.
+CLI distingue contenido inválido (1) de sintaxis/fuente incorrecta (2).
+
+Ruff aprobado y 184 pruebas aprobadas, 32 específicas de H005; 17 advertencias de
+LangSmith/Python 3.14. El baseline original permanece intacto. La integración MCP
+stdio verificó seis casos con Gemini/pgvector y fallback sin clave y BD inaccesible.
+La API reconstruida y PostgreSQL están saludables; REST y CLI reales clasificaron
+una paráfrasis global como P0/payments-gateway/Backend-Core.
+
+La evidencia completa está en `TRIAGE_AGENT_LOG.md`. Conversaciones nuevas de
+Codex CLI comprobaron las herramientas MCP y los seis casos. El caso 5 activó
+respaldo con referencias en su primera respuesta; una confirmación posterior
+devolvió clasificación agéntica e incluyó INC-H005-CODEX-2. Ambas respuestas se
+conservan. Las claves generadas pueden variar y el contexto puede incluir
+candidatos poco pertinentes; no se confunde similitud con equivalencia ni IA
+con reproducibilidad.

@@ -4,6 +4,8 @@
 
 **Fecha:** 2026-11-21
 
+**Evolución:** [H005](005-langgraph-triage-agent/spec.md) añade clasificación intercambiable, metadatos de estrategia/referencias y exit CLI 1 para contenido inválido. El baseline por reglas y los demás contratos aquí descritos se conservan; los errores de sintaxis o fuente CLI mantienen exit 2.
+
 ## Objetivo y alcance
 
 Permitir que el frontend clasifique reportes por HTTP y que soporte los pruebe desde terminal. Cada operación procesa un único reporte mediante las mismas reglas deterministas y casos de uso, conforme a [ADR-003](../docs/adr/003-arquitectura-hexagonal.md) y la [Constitución](../docs/constitution.md).

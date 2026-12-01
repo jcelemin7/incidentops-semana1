@@ -2,18 +2,27 @@
 
 ## Core Principles
 
-### I. Dominio determinista único
+### I. Dominio puro y clasificación intercambiable
 
-El dominio DEBE ser la única autoridad sobre triaje, severidad, enrutamiento,
-estados, correlación y SLA. Las mismas entradas y el mismo instante de referencia
-DEBEN producir el mismo resultado. El núcleo NO DEBE realizar E/S.
+El dominio DEBE conservar entidades, valores válidos, políticas de severidad,
+equipos, estados y SLA, y el motor por reglas como baseline determinista.
+El núcleo NO DEBE realizar E/S ni depender de SDKs. Las mismas entradas y el mismo
+instante de referencia DEBEN producir el mismo resultado en el baseline y el SLA.
+
+Conforme a ADR-005, la clasificación PUEDE delegarse mediante TriageClassifierPort
+en un agente externo cuya salida DEBE respetar las políticas y valores del dominio.
+No se exige reproducibilidad al proveedor de IA. classify_incident_report DEBE
+preservarse como respaldo puro mediante RuleBasedTriageClassifier.
+Sin credenciales, ante error/timeout del proveedor o salida inválida, la
+clasificación DEBE usar las reglas y devolver heuristic_fallback; el modo heredado
+conserva heuristic. Un fallo o ausencia de historial NO DEBE impedir clasificar.
 
 P0 y P1 operan 24/7 con presupuestos de 60 y 240 minutos. P2 y P3 consumen
 480 y 1440 minutos hábiles, de lunes a viernes entre 08:00 y 18:00, sin festivos
 por ahora. El escalamiento comienza al consumir el 75% mientras no haya resolución.
 Las reglas temporales y el tratamiento de zonas DEBEN ser explícitos y probados.
-Las fechas sin zona DEBEN interpretarse como hora de Colombia (UTC-05:00),
-según la decisión del usuario del 2026-11-24. Las fechas con zona conservan su
+Las fechas sin zona DEBEN interpretarse como hora de Colombia (UTC-05:00).
+Las fechas con zona conservan su
 instante; el calendario laboral usa la zona de creación, o Colombia si era naïve.
 La auditoría DEBE medir hasta el menor instante entre referencia y cierre, cuando
 exista resolved_at. Un RESOLVED DEBE tener cierre no anterior a su creación y no
@@ -21,27 +30,36 @@ reactiva escalamiento al consultar un instante pasado; no se reconstruye su esta
 
 Los estados válidos son OPEN, IN_PROGRESS, ESCALATION_REQUIRED y RESOLVED.
 Los equipos válidos son Backend-Core, Platform-SRE, Data-DBA y Security-IAM.
-La clave componente:síntoma es determinista. Toda interpretación de equivalencia
-DEBE quedar definida en una especificación antes de implementarse.
+En el baseline, la clave componente:síntoma DEBE ser determinista; los casos
+desconocidos conservan una clave derivada del contenido. El agente PUEDE proponer
+una clave coherente con su clasificación e historial. Ni la clave ni la similitud
+DEBEN tomarse como confirmación de duplicidad. La verificación de equivalencia
+DEBE conservar un caso de uso separado y criterios definidos en su especificación.
 
 ### II. Dependencias hacia el núcleo
 
 La dirección DEBE ser adaptadores → aplicación → dominio, conforme a ADR-003.
 `src/domain/` NO DEBE importar aplicación, adaptadores, frameworks ni controladores
 DB. `src/application/` DEBE coordinar casos de uso mediante `IncidentService`
-y definir necesidades externas con puertos secundarios `typing.Protocol`.
+y definir necesidades externas con puertos secundarios `typing.Protocol`, incluido
+TriageClassifierPort para clasificación intercambiable.
 
 Los adaptadores primarios pertenecen a `src/adapters/inbound/` y los secundarios
 a `src/adapters/outbound/`. La composición DEBE ocurrir fuera del núcleo.
-Las fronteras DEBEN verificarse con reglas jerárquicas de Ruff y pruebas.
+Todo clasificador con IA DEBE residir en `src/adapters/outbound/`.
+LangGraphTriageAgent DEBE encapsular LangGraph/Gemini y consultar historial mediante
+IncidentSemanticSearchPort. Ningún SDK de IA, LangGraph o MCP DEBE importarse en
+dominio o aplicación. Las fronteras DEBEN verificarse con Ruff y pruebas.
 
 ### III. Casos de uso compartidos entre interfaces
 
-REST y CLI DEBEN invocar los mismos casos de uso. La validación compartida
-pertenece a la aplicación y las reglas de negocio al dominio; los adaptadores
-interpretan transporte y presentan resultados y errores. Un futuro MCP DEBE
-reutilizar el núcleo. El triaje sin persistencia DEBE funcionar sin servidor HTTP
-ni conexión de base de datos.
+REST, CLI y MCP DEBEN invocar los mismos casos de uso y clasificador configurado,
+tanto para triaje directo como para registro. La validación compartida pertenece
+a la aplicación; los adaptadores interpretan transporte y presentan resultados.
+El triaje directo NO DEBE persistir reportes y DEBE responder sin servidor HTTP
+ni conexión de base de datos, degradando el historial a contexto opcional.
+El registro DEBE seguir requiriendo persistencia disponible. Los metadatos de
+estrategia y referencias históricas DEBEN distinguirse de duplicados confirmados.
 
 ### IV. Persistencia explícita e intercambiable
 
@@ -63,18 +81,25 @@ con volumen persistente, credenciales fuera de Git y comprobaciones operativas.
 
 Cada comportamiento nuevo DEBE especificarse con Given / When / Then y
 automatizarse con `pytest`. Se DEBEN cubrir éxito, validación, casos temporales
-aplicables y paridad REST/CLI con TestClient y CliRunner. Las regresiones DEBEN
+aplicables y paridad REST/CLI/MCP con TestClient, CliRunner y clientes MCP. Las regresiones DEBEN
 preservar los contratos vigentes o documentar su evolución.
 
-Las pruebas NO DEBEN depender de infraestructura de producción. La evidencia
+Las pruebas de agentes DEBEN ser 100% offline mediante modelos falsos y almacenes
+en memoria, sin red, claves, PostgreSQL ni Docker. La integración real DEBE
+verificarse por separado. Las pruebas NO DEBEN depender de infraestructura de producción. La evidencia
 DEBE proceder de ejecuciones reales; lo no ejecutado DEBE figurar pendiente.
-Las reflexiones personales del usuario NO DEBEN inventarse, ni atribuirse
+Las reflexiones personales NO DEBEN inventarse, ni atribuirse
 acciones a herramientas o modelos que no se utilizaron.
 
 ## Restricciones tecnológicas
 
 - Python >=3.10, dependencias gestionadas con `uv` y `uv.lock`.
 - FastAPI y Pydantic v2 para REST; Typer para CLI; `pytest` para aceptación.
+- SDK MCP para stdio: stdout DEBE reservarse al protocolo y los logs ir a stderr.
+- LangGraph y Gemini DEBEN quedar en adaptadores secundarios; sus respuestas
+  DEBEN validarse y sus esperas y reintentos DEBEN ser acotados.
+- Reportes e historial DEBEN tratarse como datos no confiables y NO DEBEN
+  sustituir políticas ni introducir instrucciones operativas al clasificador.
 - Ruff DEBE comprobar estilo y fronteras de imports sobre `src/`.
 - Datos de prueba sintéticos, secretos fuera de Git y orígenes CORS explícitos.
   La exposición compartida requiere definir acceso y autenticación.
@@ -105,4 +130,8 @@ principios de forma incompatible; MINOR para añadir o ampliar principios;
 PATCH para aclaraciones sin cambio normativo. Las decisiones estructurales
 requieren ADR y revisión de conformidad antes de implementarse.
 
-**Version**: 2.0.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-11-24
+ADR-005 reemplaza parcialmente la exclusividad del triaje por reglas de ADR-003 y
+de la versión 2.0.0; conserva las fronteras hexagonales, persistencia y reglas SLA.
+Su aceptación NO acredita implementación ni pruebas de H005.
+
+**Version**: 3.0.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-12-01
