@@ -94,10 +94,22 @@ docker compose up -d --build
 docker compose exec -T api uv run --no-sync incidentops health
 ```
 
-La API se publica en `127.0.0.1:8000`; PostgreSQL permanece en la red interna.
+La API se publica en `127.0.0.1:8000`; PostgreSQL con pgvector usa
+`127.0.0.1:5433` por defecto, configurable mediante `DB_PORT`.
 El volumen conserva datos tras reinicios. `docker compose down` detiene el
 entorno; no añadas `-v` si necesitas conservar los incidentes. Consulta
 `specs/004-postgres-container-runtime/quickstart.md` para validar persistencia.
+
+## MCP y duplicados semánticos
+
+El adaptador MCP expone seis herramientas sobre `IncidentService`, incluida
+`search_similar_incidents`. La configuración local de Codex lee `.env` sin
+incrustar claves. Consulta [la guía MCP](docs/mcp.md) para conectarlo.
+
+Con PostgreSQL y Gemini configurados, pgvector recupera candidatos y LangGraph
+verifica equivalencia; sin candidatos no llama al LLM y ante fallos usa la
+heurística. La indexación fallida no revierte el registro. SQLite y las pruebas
+locales funcionan sin IA externa. El triaje y el SLA conservan sus reglas.
 
 ## Flujo de especificación y calidad
 

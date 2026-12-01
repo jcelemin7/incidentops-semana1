@@ -152,7 +152,7 @@ def test_given_compose_when_validate_then_two_services_and_persistent_storage():
     # Given CLI Docker instalada; no se conecta al daemon ni se leen secretos reales.
     if not shutil.which("docker"):
         pytest.skip("Docker CLI no instalada; configuración requiere validación externa.")
-    env = dict(os.environ, POSTGRES_PASSWORD="test-password", POSTGRES_USER="incidentops", POSTGRES_DB="incidentops", API_PORT="8000")
+    env = dict(os.environ, POSTGRES_PASSWORD="test-password", POSTGRES_USER="incidentops", POSTGRES_DB="incidentops", API_PORT="8000", DB_PORT="5433", GEMINI_API_KEY="")
     # When Compose resuelve únicamente su configuración.
     result = subprocess.run(
         ["docker", "compose", "--env-file", ".env.example", "config", "--format", "json"],
@@ -162,7 +162,9 @@ def test_given_compose_when_validate_then_two_services_and_persistent_storage():
     # Then separa datos y aplicación, limita publicación y espera salud.
     assert set(config["services"]) == {"api", "db"}
     api, db = config["services"]["api"], config["services"]["db"]
-    assert db["image"] == "postgres:16-alpine"
+    assert db["image"] == "pgvector/pgvector:pg16"
+    assert db["ports"][0]["host_ip"] == "127.0.0.1"
+    assert db["ports"][0]["target"] == 5432
     assert any(v["type"] == "volume" and v["target"] == "/var/lib/postgresql/data" for v in db["volumes"])
     assert api["depends_on"]["db"]["condition"] == "service_healthy"
     assert api["ports"][0]["host_ip"] == "127.0.0.1"

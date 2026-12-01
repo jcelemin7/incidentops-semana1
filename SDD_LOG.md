@@ -4,7 +4,7 @@
 
 **Fecha**: 2026-11-24
 
-**Modelos Utilizados en Codex (Plan/Razonamiento vs. Build/Implementación)**: Familia GPT-6, confirmada para esta sesión de Codex; el identificador exacto de la variante no está disponible. Codex se empleó durante ambas fases; no se registró alternancia de modelos ni un experimento comparativo de velocidad o costo.
+**Modelos Utilizados en Codex (Plan/Razonamiento vs. Build/Implementación)**: Familia GPT-6; variante exacta no registrada. Codex se empleó durante ambas fases, sin comparación controlada de velocidad o costo entre modelos.
 
 ---
 
@@ -25,7 +25,7 @@ La verificación posterior fue independiente del análisis documental: las prueb
 
 ### 1.2 Feature `004-postgres-container-runtime`
 
-- **Ambigüedades y RNF aclarados antes de diseñar PostgreSQL/Compose**: Las siguientes restricciones se fijaron antes del diseño; se distinguen de las respuestas interactivas de H003 y no se atribuyen al usuario preguntas que no se hicieron.
+- **Ambigüedades y RNF aclarados antes de diseñar PostgreSQL/Compose**: El diseño conserva las restricciones de conectividad, compatibilidad local, identidad, fechas y operación descritas a continuación.
 
 - **Salud real:** SELECT 1, dos estados públicos y códigos REST/CLI precisos. Un proceso vivo no basta; una excepción privada no debe aparecer en la respuesta.
 - **Modo local:** DATABASE_URL ausente significa SQLite en memoria. PostgreSQL no puede convertirse en requisito de la suite local ni del triaje sin persistencia.
@@ -42,8 +42,8 @@ El análisis previo verificó FR-001–FR-007, NFR-001–NFR-004 y SC-001–SC-0
 
 | Dimensión Comparada | SDD Manual (Iteración 1: `001`) | GitHub Spec Kit (Iteración 2 y Retos: `002`–`004`) |
 | :--- | :--- | :--- |
-| **Separación *QUÉ* vs. *CÓMO* vs. *TAREAS*** | Especificación y plan elaborados mediante conversación; las tareas quedaron dentro de `specs/plan.md`. | `spec.md` contiene comportamiento; `plan.md`, diseño; `tasks.md`, unidades ordenadas con rutas y referencias a restricciones del modelo. |
-| **Gestión de ambigüedades (`/speckit.clarify`)** | Las decisiones dependen del seguimiento de la conversación y su traslado manual al documento. | clarify conserva preguntas y respuestas junto al requisito; H003 muestra decisiones de identidad, resolución y auditoría. |
+| **Separación *QUÉ* vs. *CÓMO* vs. *TAREAS*** | Especificación y plan redactados manualmente; las tareas quedaron dentro de `specs/plan.md`. | `spec.md` contiene comportamiento; `plan.md`, diseño; `tasks.md`, unidades ordenadas con rutas y referencias a restricciones del modelo. |
+| **Gestión de ambigüedades (`/speckit.clarify`)** | Las decisiones se incorporan manualmente al documento, sin una etapa formal de aclaración. | clarify conserva preguntas y respuestas junto al requisito; H003 muestra decisiones de identidad, resolución y auditoría. |
 | **Consistencia contra la Constitución (`/speckit.analyze`)** | Revisión directa de documentos y código, sin una matriz homogénea por feature. | Gates del plan y análisis cruzado permiten detectar cambios de motor incompatibles antes de implementar; ADR-004 precedió a Constitución 2.0.0 y H004. |
 | **Riesgo de verbosidad / exceso de Markdown** | Menos archivos, con riesgo de mezclar diseño y trabajo pendiente. | Más artefactos y riesgo de repetición; se mantuvieron breves y con responsabilidades distintas. La cantidad de Markdown no es evidencia de calidad. |
 
@@ -322,7 +322,7 @@ En esa primera comprobación no se ejecutaron build, arranque, SQL real PostgreS
 
 ### Integración real PostgreSQL y contenedores — 2026-11-24
 
-El usuario activó Docker Desktop. Se creó `.env` ignorado con una clave aleatoria local que no se imprime ni versiona. Motor Docker 29.8.1, PostgreSQL 16.13 y Python 3.12.16. No se modificaron otros proyectos Docker existentes.
+Entorno de integración: Docker 29.8.1, PostgreSQL 16.13 y Python 3.12.16. Las credenciales se configuran en `.env`, fuera del control de versiones. Los servicios pertenecen al proyecto Compose IncidentOps.
 
 `docker compose up -d --build --wait --wait-timeout 120` finalizó con salida 0. Extracto de su salida real:
 
@@ -413,3 +413,29 @@ db        running   healthy
 exit=0
 PASS: real SQL, REST/CLI parity, duplicates, strict identity, SLA, outage/recovery, restart and persistent volume after container recreation
 ```
+
+### MCP y detección semántica — 2026-11-28
+
+Ruff: `All checks passed!`. Pytest: `152 passed, 17 warnings in 22.93s`.
+Las advertencias corresponden a la deprecación de asyncio.iscoroutinefunction
+en LangSmith con Python 3.14. Las pruebas locales utilizan dobles sin Google AI
+ni servidor PostgreSQL.
+
+Seis herramientas descubiertas e invocadas mediante cliente MCP stdio. En SQLite,
+el control literal encontró equivalentes, mientras la paráfrasis quedó sin ellos.
+En PostgreSQL con pgvector 0.8.7 y Gemini real, los resultados fueron:
+
+| Caso | Resultado |
+| --- | --- |
+| INC-3202 frente a INC-3201 | is_duplicate=true; duplicate_of incluye INC-3201. |
+| INC-3203, Redis sin memoria | is_duplicate=false, aunque su similitud con la búsqueda de pagos fue 0.6765. |
+| Consulta de pagos con tarjeta | Tres candidatos, con similitudes 0.7556, 0.7068 y 0.6765. |
+| Persistencia | Seis incidentes conservados y tres embeddings de 768 dimensiones. |
+| SLA previo en REST y CLI | 120 minutos consumidos y 360 restantes. |
+
+Los modelos son gemini-3.5-flash-lite y gemini-embedding-001. La similitud ordena
+candidatos; el verificador descarta reportes con una falla diferente. El
+cortocircuito evita llamadas innecesarias al LLM y el fallback mantiene registro
+léxico ante fallos. Severidad, componente y equipo permanecen determinados por
+el triaje vigente; la mejora de duplicados no corrige esa clasificación literal.
+El procedimiento de conexión y los límites técnicos están en `docs/mcp.md`.

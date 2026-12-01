@@ -11,6 +11,10 @@ dependencies = [
     "pydantic>=2,<3",
     "typer",
     "psycopg[binary]>=3.3.9",
+    "mcp[cli]>=2.3,<3",
+    "langgraph>=1.2.24",
+    "langchain-google-genai>=4.4.3",
+    "pgvector>=0.5.1",
 ]
 
 [dependency-groups]

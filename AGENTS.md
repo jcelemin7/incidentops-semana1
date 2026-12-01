@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-IncidentOps uses Python >=3.10 and `uv`. Pure rules and entities live in `src/domain/`; shared use cases and `typing.Protocol` ports live in `src/application/`. REST and CLI adapters are in `src/adapters/inbound/`; SQLite/PostgreSQL implementations and selection are in `src/adapters/outbound/`. `src/bootstrap.py` composes and closes owned resources lazily. Root modules preserve legacy demonstrations. Tests, samples, specifications and decisions live in `tests/`, `data/`, `specs/` and `docs/adr/`.
+IncidentOps uses Python >=3.10 and `uv`. Pure rules and entities live in `src/domain/`; shared use cases and `typing.Protocol` ports live in `src/application/`. REST, CLI and MCP adapters are in `src/adapters/inbound/`; persistence, semantic search, duplicate detection and composition factories live in `src/adapters/outbound/`. `src/bootstrap.py` closes owned resources lazily. Root modules preserve legacy demonstrations. Tests, samples, specifications and decisions live in `tests/`, `data/`, `specs/` and `docs/adr/`.
 
 ## Build, Test, and Development Commands
 
@@ -24,7 +24,7 @@ Use four spaces, `snake_case` functions, `PascalCase` classes, uppercase constan
 
 ## Testing Guidelines
 
-Use pytest, Given/When/Then, TestClient and CliRunner in `tests/test_spec_*.py`. Isolate databases and clocks; cover interface parity, SLA boundaries, identity conflicts and recovery. Local tests must work without PostgreSQL or a Docker daemon. Validate real integration separately. Never regenerate `tests/fixtures/triage_baseline.json` to hide regressions. No coverage threshold is configured.
+Use pytest, Given/When/Then, TestClient, CliRunner and MCP clients in `tests/test_spec_*.py` and `tests/test_week3_mcp_and_dedup_agent.py`. Isolate databases, clocks and AI doubles; cover interface parity, SLA, identity, semantic verification and fallback. Local tests require neither external AI nor PostgreSQL/Docker. Validate real integration separately. Never regenerate `tests/fixtures/triage_baseline.json` to hide regressions. No coverage threshold is configured.
 
 ## Commit & Pull Request Guidelines
 

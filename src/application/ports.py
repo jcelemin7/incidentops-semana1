@@ -2,7 +2,12 @@
 
 from typing import Protocol, runtime_checkable
 
-from src.domain.models import Incident
+from src.domain.models import (
+    DuplicateDetectionResult,
+    Incident,
+    IncidentStatus,
+    SimilarIncidentMatch,
+)
 
 
 class IncidentAlreadyExistsError(Exception):
@@ -35,4 +40,26 @@ class IncidentRepositoryPort(Protocol):
 
     def find_open_duplicates(self, group_key: str, exclude_id: str) -> list[str]:
         """IDs abiertos con igual clave, sin el propio, ordenados."""
+        ...
+
+
+@runtime_checkable
+class IncidentSemanticSearchPort(Protocol):
+    """Indexación y recuperación opcionales sin tipos de motor o proveedor."""
+
+    def index_incident(self, incident_id: str, title: str, raw_text: str, component: str, status: IncidentStatus) -> None:
+        ...
+
+    def search_similar(
+        self, query_text: str, limit: int = 5, only_open: bool = True,
+        exclude_incident_id: str | None = None, min_similarity: float = 0.45,
+    ) -> list[SimilarIncidentMatch]:
+        ...
+
+
+@runtime_checkable
+class DuplicateDetectorPort(Protocol):
+    """Advertencias de duplicidad detrás de una estrategia intercambiable."""
+
+    def detect_open_duplicates(self, incident_id: str, title: str, raw_text: str, duplicate_group_key: str) -> DuplicateDetectionResult:
         ...

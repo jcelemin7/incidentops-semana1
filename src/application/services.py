@@ -1,18 +1,25 @@
 """Casos de uso independientes de transporte y persistencia."""
 
+import logging
 from collections.abc import Callable
 from dataclasses import asdict
 from datetime import datetime, timezone
 from typing import get_args
 from uuid import uuid4
 
-from src.application.ports import IncidentAlreadyExistsError, IncidentRepositoryPort
+from src.application.ports import (
+    DuplicateDetectorPort,
+    IncidentAlreadyExistsError,
+    IncidentRepositoryPort,
+    IncidentSemanticSearchPort,
+)
 from src.domain.models import (
     ActiveIncidentItem,
     ActiveIncidentSummary,
     Incident,
     IncidentCreatedResult,
     IncidentStatus,
+    SimilarIncidentMatch,
     SLAEvaluation,
     TriageResult,
 )
@@ -34,6 +41,10 @@ class ValidationError(ValueError):
 
 class IncidentNotFoundError(LookupError):
     """El incidente solicitado no existe en el origen configurado."""
+
+
+class SemanticSearchUnavailableError(RuntimeError):
+    """La búsqueda semántica no está configurada o no puede responder."""
 
 
 def _validate_text(*fields: tuple[str, object, int | None]) -> None:
@@ -60,8 +71,12 @@ class IncidentService:
         repository: IncidentRepositoryPort | None = None,
         clock: Callable[[], datetime] | None = None,
         id_factory: Callable[[], str] | None = None,
+        semantic_store: IncidentSemanticSearchPort | None = None,
+        duplicate_detector: DuplicateDetectorPort | None = None,
     ) -> None:
         self._repository = repository
+        self._semantic_store = semantic_store
+        self._duplicate_detector = duplicate_detector
         self._clock = clock if clock is not None else lambda: datetime.now(OPERATIONAL_TIMEZONE)
         self._id_factory = id_factory if id_factory is not None else lambda: "INC-" + uuid4().hex[:8].upper()
 
@@ -175,8 +190,17 @@ class IncidentService:
             resolved_at=resolved, recommended_team=triage.recommended_team,
             duplicate_group_key=triage.duplicate_group_key,
         )
-        duplicate_of = sorted(repository.find_open_duplicates(triage.duplicate_group_key, identity))
+        if self._duplicate_detector is None:
+            duplicate_of = sorted(repository.find_open_duplicates(triage.duplicate_group_key, identity))
+        else:
+            detection = self._duplicate_detector.detect_open_duplicates(identity, title, raw_text, triage.duplicate_group_key)
+            duplicate_of = sorted(set(detection.duplicate_of) - {identity})
         repository.save_incident(incident)
+        if self._semantic_store is not None:
+            try:
+                self._semantic_store.index_incident(identity, title, raw_text, incident.component, incident.status)
+            except Exception:
+                logging.getLogger(__name__).warning("Incidente guardado; indexación semántica no disponible.")
         return IncidentCreatedResult(
             incident_id=identity, title=title, component=triage.component,
             severity=triage.severity, status=status, created_at=created,
@@ -184,6 +208,18 @@ class IncidentService:
             recommended_team=triage.recommended_team, duplicate_group_key=triage.duplicate_group_key,
             is_duplicate=bool(duplicate_of), duplicate_of=duplicate_of,
         )
+
+    def search_similar_incidents(self, query: str, limit: int = 5, only_open: bool = True) -> list[SimilarIncidentMatch]:
+        """Consulta candidatos sin convertir similitud en equivalencia confirmada."""
+        _validate_text(("query", query, 10_000))
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+            raise ValidationError([{"field": "limit", "message": "Debe ser un entero positivo."}])
+        if self._semantic_store is None:
+            raise SemanticSearchUnavailableError("Búsqueda semántica no configurada.")
+        try:
+            return self._semantic_store.search_similar(query, limit=limit, only_open=only_open)
+        except Exception:
+            raise SemanticSearchUnavailableError("Búsqueda semántica no disponible.") from None
 
     def evaluate_incident_sla(
         self, incident_id: str, reference_time: str | datetime | None = None,

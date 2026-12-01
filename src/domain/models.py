@@ -107,3 +107,26 @@ class IncidentCreatedResult:
     duplicate_group_key: str
     is_duplicate: bool
     duplicate_of: list[str]
+
+
+@dataclass(frozen=True)
+class SimilarIncidentMatch:
+    """Candidato recuperado; similitud no equivale a causa raíz compartida."""
+
+    incident_id: str
+    title: str
+    component: str
+    status: IncidentStatus
+    similarity_score: float
+    snippet: str
+
+
+@dataclass(frozen=True)
+class DuplicateDetectionResult:
+    """Advertencia de equivalencia sin modificar ni fusionar incidentes."""
+
+    is_duplicate: bool
+    duplicate_of: list[str]
+    strategy: str
+    rationale: str
+    candidate_ids: list[str]

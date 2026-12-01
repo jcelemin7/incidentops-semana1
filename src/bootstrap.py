@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from threading import RLock
 
-from src.adapters.outbound.factory import create_repository
+from src.adapters.outbound.factory import create_incident_service, create_repository
 from src.application.ports import IncidentRepositoryPort
 from src.application.services import IncidentService
 
@@ -26,7 +26,7 @@ class IncidentServiceProvider:
         with self._lock:
             if self._service is None:
                 self._repository = _open_repository()
-                self._service = IncidentService(self._repository)
+                self._service = create_incident_service(repository=self._repository)
             return self._service
 
     def close(self) -> None:
@@ -62,6 +62,6 @@ def incident_service_context(service: IncidentService | None = None) -> Iterator
         return
     repository = _open_repository()
     try:
-        yield IncidentService(repository)
+        yield create_incident_service(repository=repository)
     finally:
         repository.close()
