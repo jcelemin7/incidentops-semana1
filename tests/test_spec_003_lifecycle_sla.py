@@ -13,7 +13,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.adapters.inbound.api.app import create_app
-from src.adapters.inbound.cli import create_cli
 from src.adapters.outbound.sqlite_repository import SQLiteIncidentRepository
 from src.application.ports import IncidentAlreadyExistsError
 from src.application.services import IncidentService

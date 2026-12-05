@@ -1,6 +1,8 @@
 extend = "../../pyproject.toml"
 
 [lint.flake8-tidy-imports.banned-api]
+"mlflow".msg = "La evaluación experimental no pertenece al dominio."
+"evals".msg = "El dominio no depende del laboratorio de evaluación."
 "src.application".msg = "El dominio no depende de casos de uso."
 "src.bootstrap".msg = "La composición no pertenece al dominio."
 "src.adapters".msg = "El dominio no depende de adaptadores."

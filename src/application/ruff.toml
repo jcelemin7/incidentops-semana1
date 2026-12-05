@@ -1,6 +1,8 @@
 extend = "../../pyproject.toml"
 
 [lint.flake8-tidy-imports.banned-api]
+"mlflow".msg = "La aplicación no depende del seguimiento de experimentos."
+"evals".msg = "La aplicación no depende del laboratorio de evaluación."
 "src.adapters".msg = "La aplicación depende de puertos, no de adaptadores concretos."
 "src.bootstrap".msg = "La composición debe permanecer fuera de la aplicación."
 "src.models".msg = "Importar las entidades canónicas de src.domain.models."

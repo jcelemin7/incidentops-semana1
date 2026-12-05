@@ -347,3 +347,56 @@ devolvió clasificación agéntica e incluyó INC-H005-CODEX-2. Ambas respuestas
 conservan. Las claves generadas pueden variar y el contexto puede incluir
 candidatos poco pertinentes; no se confunde similitud con equivalencia ni IA
 con reproducibilidad.
+
+## Evaluación aislada de duplicados — 2026-12-05
+
+ADR-006 separa PostgreSQL/pgvector y MLflow 3.18.0 bajo el perfil `eval`, en
+puertos 5434 y 5000. MLflow pertenece a desarrollo; no cambian los archivos
+Python de producción, las versiones existentes ni los servicios `api`/`db`.
+Las guardas validan esquema, nombre `_eval`, separación del destino operativo
+e identidad real antes de truncar. El corpus contiene ocho incidentes y ocho
+embeddings; excluye INC-1006 e INC-1008 y no incorpora consultas evaluadas.
+
+El dataset balancea ocho casos en cuatro categorías. Dos evaluadores comprueban
+decisión/IDs y estrategia; un juez revisa fundamentación. La salida conserva
+`raw_strategy` y representa `semantic_llm_verified` como
+`langgraph_semantic_agent` solo dentro del laboratorio. Las medias aceptan la
+conversión numérica yes/no del SDK; las trazas externas conservan el contrato
+completo. El inspector muestra expectativas, resultados, cobertura y errores.
+
+Modelos: gemini-3.5-flash-lite, gemini-embedding-001 y juez gemini-3.5-flash;
+gemini-2.5-flash rechazó generación. El baseline acertó 6/8 y el agente 8/8.
+La estrategia del agente acertó 6/8: los únicos recuperaron candidatos, uno
+usó respaldo y otro verificación. El juez aprobó 2/7 respuestas válidas del
+baseline y 7/8 del agente. Un timeout de 60 segundos del baseline se conserva;
+su único reintento devolvió no y quedó como artefacto separado, sin recalcular
+la media original. Se cuestiona el yes de INC-1008 por asumir causa raíz no
+demostrada. La comparación y sus límites están en `docs/evaluations.md`.
+
+Verificación: Ruff sin errores; **232 pruebas aprobadas**, 48 nuevas offline y
+17 advertencias previas de LangSmith/Python 3.14. Se comprobaron seis barreras
+de imports, hashes del código productivo/baseline e identidad del corpus final.
+Los informes completos se conservan en MLflow y `.test-artifacts/evals/`,
+fuera de Git; las credenciales permanecen únicamente en la configuración local.
+
+### Revisión de cobertura y cuota — 2026-12-05
+
+El baseline `8aee959b8e1a49b99da216715800e54c` completa 8/8 valoraciones del
+juez, con 6/8 decisiones exactas y 2/8 justificaciones aprobadas. Su configuración
+coincide en nueve parámetros con el agente completo anterior
+`2863ddbb6ce44592ad6b7b29e0717f85`. El informe consolidado identifica ambas
+ejecuciones y sus 16 veredictos válidos; no representa una nueva corrida integral.
+
+La repetición del agente `28f85f9aa6304db69a275e6b7cc22e38` conserva exactitud
+8/8, pero solo cinco valoraciones válidas del juez. Este vuelve a aceptar una
+hipótesis no demostrada de falta de indexación en INC-1008. Un diagnóstico sin
+reintentos revela cuota gratuita diaria agotada de 20 solicitudes; el proveedor
+reporta gemini-3.6-flash para el juez configurado como gemini-3.5-flash. Se cancela
+el intento con espera ampliada y se restaura el presupuesto original. La
+repetición integral queda pendiente del reinicio de cuota del 2026-12-06,
+aproximadamente 03:00 de Colombia; no se descartan los errores anteriores.
+
+Ruff y 232 pruebas aprobadas. La revisión de 27 archivos no detecta secretos.
+Código Python productivo, baseline,
+servicios existentes y versiones previas permanecen intactos. HEAD se conserva
+en `4b8c6d522111aef5541cdde530ff80e0f47e11fd`.

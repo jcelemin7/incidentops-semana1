@@ -1,0 +1,130 @@
+[
+  {
+    "case_id": "DEDUP-01",
+    "category": "lexical_duplicate",
+    "inputs": {
+      "incident_id": "INC-1006",
+      "title": "Error 502 en pagos con tarjeta",
+      "raw_text": "Otra vez cayó la pasarela de cobros con tarjeta, a nuestros clientes les sale error 502 al intentar pagar el carrito de compras.",
+      "duplicate_group_key": "payments-gateway:http-502-payments"
+    },
+    "expectations": {
+      "is_duplicate": true,
+      "duplicate_of": ["INC-1001"],
+      "expected_agent_strategy": "langgraph_semantic_agent",
+      "notes": "INC-1001 describe HTTP 502 al cobrar con tarjeta y caída compartida de pagos. La consulta reproduce ese síntoma y conserva la clave canónica."
+    }
+  },
+  {
+    "case_id": "DEDUP-02",
+    "category": "lexical_duplicate",
+    "inputs": {
+      "incident_id": "INC-3101",
+      "title": "Gateway devuelve 502 al cobrar",
+      "raw_text": "URGENTE: El gateway de pagos devuelve HTTP 502 Bad Gateway al procesar cobros con tarjeta de crédito.",
+      "duplicate_group_key": "payments-gateway:http-502-payments-unconfirmed"
+    },
+    "expectations": {
+      "is_duplicate": true,
+      "duplicate_of": ["INC-1001"],
+      "expected_agent_strategy": "langgraph_semantic_agent",
+      "notes": "Coincide el error HTTP 502 de cobros de INC-1001. La clave provisional histórica difiere al no confirmar alcance; no se modifica para favorecer al baseline."
+    }
+  },
+  {
+    "case_id": "DEDUP-03",
+    "category": "paraphrased_duplicate",
+    "inputs": {
+      "incident_id": "INC-1008",
+      "title": "Listado lento con más de diez mil registros",
+      "raw_text": "El listado de planes e historial tarda más de 3 segundos en responder cada vez que abrimos la pestaña de clientes corporativos con más de 10,000 registros.",
+      "duplicate_group_key": "reporting-api:slow-list-10k"
+    },
+    "expectations": {
+      "is_duplicate": true,
+      "duplicate_of": ["INC-1003"],
+      "expected_agent_strategy": "langgraph_semantic_agent",
+      "notes": "INC-1003 describe lentitud del dashboard con más de 10,000 órdenes. Ambas consultas superan varios segundos al crecer el listado; el baseline actual ya reconoce esta categoría. INC-1009 corresponde a exportación Excel y no al listado."
+    }
+  },
+  {
+    "case_id": "DEDUP-04",
+    "category": "paraphrased_duplicate",
+    "inputs": {
+      "incident_id": "INC-3202",
+      "title": "Checkout sin compras con tarjeta",
+      "raw_text": "Los usuarios no logran finalizar compras con tarjeta en el checkout de la tienda web; toda la facturación está caída desde hace 15 minutos.",
+      "duplicate_group_key": "reporting-api:needs-review-34eedc139a"
+    },
+    "expectations": {
+      "is_duplicate": true,
+      "duplicate_of": ["INC-1001"],
+      "expected_agent_strategy": "langgraph_semantic_agent",
+      "notes": "Paráfrasis de la interrupción de cobros con tarjeta de INC-1001. No menciona 502; la clave es la del baseline previo y no se sustituye por la clave de pagos."
+    }
+  },
+  {
+    "case_id": "DEDUP-05",
+    "category": "false_positive_trap",
+    "inputs": {
+      "incident_id": "INC-3203",
+      "title": "Redis JWT sin memoria",
+      "raw_text": "Redis que almacena los JWT de las sesiones se quedó sin memoria y devuelve OOM al crear tokens. El gateway de pagos responde normalmente y los cobros no presentan errores 502.",
+      "duplicate_group_key": "auth-identity:redis-out-of-memory"
+    },
+    "expectations": {
+      "is_duplicate": false,
+      "duplicate_of": [],
+      "expected_agent_strategy": "langgraph_semantic_agent",
+      "notes": "La falta de memoria en Redis/JWT no está sembrada. Mencionar pagos, 502 o autenticación no convierte este incidente en la caída de INC-1001 ni en el bloqueo individual de INC-1002."
+    }
+  },
+  {
+    "case_id": "DEDUP-06",
+    "category": "false_positive_trap",
+    "inputs": {
+      "incident_id": "INC-4101",
+      "title": "Backup pg_dump falla por disco lleno",
+      "raw_text": "El proceso pg_dump de PostgreSQL falla porque el disco de respaldos está lleno. El pool de conexiones de producción está estable, sin saturación ni timeouts.",
+      "duplicate_group_key": "database-cluster:backup-disk-full"
+    },
+    "expectations": {
+      "is_duplicate": false,
+      "duplicate_of": [],
+      "expected_agent_strategy": "langgraph_semantic_agent",
+      "notes": "INC-1005 tiene pool al 94% y timeouts. El error actual corresponde al almacenamiento del backup; compartir PostgreSQL no demuestra equivalencia."
+    }
+  },
+  {
+    "case_id": "DEDUP-07",
+    "category": "unique_incident",
+    "inputs": {
+      "incident_id": "INC-4102",
+      "title": "Firma HMAC de webhooks Slack inválida",
+      "raw_text": "Los webhooks hacia Slack rechazan la firma HMAC-SHA256 después de rotar el secreto del canal. Las notificaciones de la integración no llegan a Slack.",
+      "duplicate_group_key": "reporting-api:slack-webhook-signature"
+    },
+    "expectations": {
+      "is_duplicate": false,
+      "duplicate_of": [],
+      "expected_agent_strategy": "semantic_short_circuit",
+      "notes": "No existe un incidente de webhooks Slack o firmas HMAC en el corpus. Se espera recuperación sin candidatos cercanos y ausencia de llamada al verificador."
+    }
+  },
+  {
+    "case_id": "DEDUP-08",
+    "category": "unique_incident",
+    "inputs": {
+      "incident_id": "INC-4103",
+      "title": "Cronjobs de inventario con desfase UTC",
+      "raw_text": "Los cronjobs de inventario del almacén se ejecutan con un desfase de tres horas UTC. El inventario aparece conciliado en la fecha equivocada al cierre diario.",
+      "duplicate_group_key": "reporting-api:inventory-cron-timezone"
+    },
+    "expectations": {
+      "is_duplicate": false,
+      "duplicate_of": [],
+      "expected_agent_strategy": "semantic_short_circuit",
+      "notes": "No hay incidentes de cronjobs, inventario o desfase horario en el corpus. Se espera terminar por falta de candidatos, sin invocar al verificador."
+    }
+  }
+]

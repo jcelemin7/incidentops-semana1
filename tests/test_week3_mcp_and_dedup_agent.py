@@ -1,11 +1,11 @@
 """Given/When/Then: MCP comparte los casos de uso y mantiene stdio limpio."""
 
 import asyncio
-from datetime import datetime
 import json
 import os
-from pathlib import Path
 import sys
+from datetime import datetime
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -70,7 +70,10 @@ class FakeVerifier:
 
 @pytest.mark.parametrize("confirmed", [True, False])
 def test_given_similar_candidates_when_graph_verifies_then_distinguishes_duplicates(confirmed):
-    from src.adapters.outbound.langgraph_duplicate_detector import HeuristicDuplicateDetector, LangGraphDuplicateDetector
+    from src.adapters.outbound.langgraph_duplicate_detector import (
+        HeuristicDuplicateDetector,
+        LangGraphDuplicateDetector,
+    )
 
     repository = SQLiteIncidentRepository()
     store = MemorySemanticStore()
@@ -92,7 +95,10 @@ def test_given_similar_candidates_when_graph_verifies_then_distinguishes_duplica
 
 
 def test_given_no_candidates_when_graph_runs_then_zero_llm_calls():
-    from src.adapters.outbound.langgraph_duplicate_detector import HeuristicDuplicateDetector, LangGraphDuplicateDetector
+    from src.adapters.outbound.langgraph_duplicate_detector import (
+        HeuristicDuplicateDetector,
+        LangGraphDuplicateDetector,
+    )
 
     repository = SQLiteIncidentRepository()
     verifier = FakeVerifier()
@@ -104,7 +110,10 @@ def test_given_no_candidates_when_graph_runs_then_zero_llm_calls():
 
 @pytest.mark.parametrize("failure", ["store", "llm", "missing_key", "foreign_id"])
 def test_given_semantic_failure_when_graph_runs_then_heuristic_fallback(failure, monkeypatch):
-    from src.adapters.outbound.langgraph_duplicate_detector import HeuristicDuplicateDetector, LangGraphDuplicateDetector
+    from src.adapters.outbound.langgraph_duplicate_detector import (
+        HeuristicDuplicateDetector,
+        LangGraphDuplicateDetector,
+    )
 
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     repository = SQLiteIncidentRepository()

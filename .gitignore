@@ -18,3 +18,7 @@ pytest-cache-files-*/
 .ruff_cache/
 .vscode/
 .codex/config.toml
+mlruns/
+mlartifacts/
+evals/dedup_report*.md
+evals/*_results.json

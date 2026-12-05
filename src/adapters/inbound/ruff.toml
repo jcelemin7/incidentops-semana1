@@ -1,6 +1,8 @@
 extend = "../../../pyproject.toml"
 
 [lint.flake8-tidy-imports.banned-api]
+"mlflow".msg = "El adaptador primario no ejecuta evaluaciones."
+"evals".msg = "Las evaluaciones son herramientas externas a las interfaces."
 "sqlite3".msg = "El adaptador primario invoca casos de uso, no ejecuta SQL."
 "psycopg".msg = "El adaptador primario no accede directamente al controlador DB."
 "sqlalchemy".msg = "La persistencia no pertenece al adaptador primario."

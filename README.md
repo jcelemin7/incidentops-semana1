@@ -127,6 +127,14 @@ Consulta [la especificación H005](specs/005-langgraph-triage-agent/spec.md),
 [sus contratos](specs/005-langgraph-triage-agent/contracts/triage.md) y
 [ADR-005](docs/adr/005-agente-triaje-langgraph-con-fallback.md).
 
+## Evaluación experimental de duplicados
+
+El perfil `eval` ejecuta PostgreSQL y MLflow aislados de la aplicación. Compara
+la referencia heurística con el detector LangGraph sobre ocho casos sintéticos,
+con evaluadores deterministas y un juez externo. Los comandos, las guardas de
+destino y la interpretación de resultados están en [docs/evaluations.md](docs/evaluations.md).
+Los reportes generados permanecen fuera de Git.
+
 ## Flujo de especificación y calidad
 
 La Constitución vigente está en `docs/constitution.md` y su representación para

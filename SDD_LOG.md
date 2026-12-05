@@ -463,3 +463,79 @@ verificación independiente se completó desde sesiones nuevas de Codex CLI que
 invocaron las herramientas MCP reales. Se conservan el respaldo inicial del caso
 5 y su confirmación posterior con langgraph_agent y referencias recién creadas.
 La evidencia de esas sesiones se distingue de la prueba de cliente stdio.
+
+### Evaluación de detectores de duplicados — 2026-12-05
+
+**Diseño:** ADR-006 adopta un laboratorio físicamente separado del runtime de
+aplicación. El perfil `eval` ejecuta PostgreSQL/pgvector en 5434 y MLflow 3.18.0
+en 5000, con volúmenes dedicados. La dependencia experimental queda fuera de
+producción. No se modificaron módulos Python de `src/` ni el baseline original;
+Ruff bloquea MLflow y evals en dominio, aplicación y adaptadores primarios.
+
+**Aceptación:** `docs/evaluations.md` establece seis escenarios Given/When/Then;
+48 pruebas offline cubren guardas de destino, identidad real, corpus exacto,
+dataset balanceado, evaluadores, juez sin red, contrato de cuatro argumentos,
+inspector y cierre de recursos. Un error de cobertura produce salida CLI 1;
+el veredicto `no` representa una evaluación completada con rechazo.
+
+**Ejecución reproducible:**
+
+```powershell
+docker compose --profile eval config -q
+docker compose --profile eval up -d db-eval mlflow
+uv run --env-file .env python -m evals.seed_corpus
+uv run --env-file .env python -m evals.run_dedup_eval --skip-judge
+uv run --env-file .env python -m evals.run_dedup_eval
+uv run --env-file .env python -m evals.inspect_eval --output .test-artifacts/evals/dedup_report.md
+uv run ruff check src/ evals/ tests/
+uv run pytest -v
+```
+
+**Resultados:** 232 pruebas aprobadas, 17 advertencias previas de LangSmith y
+Ruff sin errores. db-eval y MLflow saludables; las dos tablas retienen solo los
+ocho IDs canónicos. Las seis sondas de imports prohibidos fueron rechazadas.
+Los servicios operativos y las versiones previas del lockfile se conservaron.
+
+| Dimensión | Baseline | Agente |
+| --- | --- | --- |
+| Decisión e identidades exactas | 6/8 | 8/8 |
+| Estrategia esperada del agente | 0/8, referencia no semántica | 6/8 |
+| Juez: aprobados / respuestas válidas | 2/7 | 7/8 |
+| Cobertura original del juez | 7/8 | 8/8 |
+
+Modelos: gemini-3.5-flash-lite, gemini-embedding-001 y juez gemini-3.5-flash.
+El proveedor rechazó gemini-2.5-flash. Corridas finales:
+`9f0e41220d60442fbb428ec0e16f58a6` y `2863ddbb6ce44592ad6b7b29e0717f85`.
+El timeout de INC-4102 en el baseline permanece registrado; un único reintento
+sobre la misma salida devolvió no, conservado en `diagnostics/judge_retry.json`
+sin alterar la media original ni la cobertura 7/8.
+
+**Análisis crítico:** la mejora real aparece en INC-3101 e INC-3202 con claves
+distintas. Ambos detectores reconocen INC-1008 y descartan las trampas. Los
+incidentes únicos recuperan candidatos: uno termina en respaldo y otro invoca
+verificación, sin cortocircuito. Exactitud no equivale a eficiencia ni a ausencia
+de degradación. El juez aprueba una atribución de causa raíz no demostrada en
+INC-1008; la revisión técnica cuestiona ese veredicto. El tamaño reducido del
+dataset y la variabilidad del proveedor limitan la generalización de las métricas.
+
+### Revisión de resultados y cobertura — 2026-12-05
+
+- **Revisión técnica:** se cuestiona la fundamentación de INC-1008. Una nueva
+  respuesta propone falta de indexación sin evidencia y el juez la aprueba.
+  Decisión correcta y explicación fundamentada deben medirse por separado.
+- **Cobertura consolidada:** baseline `8aee959b8e1a49b99da216715800e54c` y agente
+  anterior `2863ddbb6ce44592ad6b7b29e0717f85` aportan 8/8 veredictos válidos cada
+  uno. Coinciden en nueve parámetros de configuración y dataset. Las medias de
+  fundamentación son 0.250 y 0.875; exactitud 0.750 y 1.000. La selección se
+  declara como consolidación de ejecuciones independientes, conservando las
+  incompletas. El informe temporal queda en `.test-artifacts/evals/`.
+- **Límite operativo:** la nueva repetición integral no pudo completarse. Un
+  diagnóstico sin reintentos confirma cuota gratuita diaria de 20 solicitudes
+  agotada. Los timeouts ocultaban el rechazo del proveedor. Se conserva la
+  ejecución parcial y se cancela el intento con espera ampliada, sin modificar
+  rúbrica, etiquetas ni criterios. La reanudación requiere cuota disponible;
+  reinicio indicado: 2026-12-06, aproximadamente 03:00 de Colombia.
+- **Auditoría:** Ruff y 232 pruebas aprobadas; 27 archivos revisados sin secretos.
+  Se conservan fuentes productivas,
+  baseline, servicios y versiones anteriores. Las advertencias de LangSmith
+  siguen siendo las 17 ya conocidas.

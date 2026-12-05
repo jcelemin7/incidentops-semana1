@@ -14,7 +14,6 @@ from src.adapters.inbound.api.app import create_app
 from src.adapters.inbound.cli import create_cli
 from src.application.services import ValidationError
 
-
 FIELDS = {
     "incident_id", "severity", "component", "rationale",
     "recommended_team", "duplicate_group_key",
@@ -164,8 +163,9 @@ def test_given_multiline_stdin_when_classified_then_same_result(client, runner, 
 
 def test_given_no_infrastructure_when_repeated_then_no_persistence(client, runner, cli, report, monkeypatch, tmp_path):
     """Escenario: sin persistencia; bloquea explícitamente el acceso a SQLite y HTTP."""
-    import httpx
     import sqlite3
+
+    import httpx
 
     def forbidden(*args, **kwargs):
         raise AssertionError("No debe acceder a infraestructura")
@@ -236,10 +236,10 @@ def test_given_direct_service_call_when_invalid_then_application_error(service, 
 
 
 def test_given_legacy_imports_when_used_then_same_domain_types_and_sla():
-    from src.models import Incident
     from src.domain.models import Incident as DomainIncident
-    from src.sla_calculator import evaluate_sla_status
     from src.domain.sla_calculator import evaluate_sla_status as domain_evaluate
+    from src.models import Incident
+    from src.sla_calculator import evaluate_sla_status
 
     assert Incident is DomainIncident
     assert evaluate_sla_status is domain_evaluate

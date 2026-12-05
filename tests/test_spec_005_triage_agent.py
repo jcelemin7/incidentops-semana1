@@ -3,7 +3,6 @@
 import asyncio
 import json
 from dataclasses import asdict, replace
-from datetime import datetime
 from unittest.mock import MagicMock
 
 import pytest

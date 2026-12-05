@@ -10,13 +10,16 @@ Run from the repository root:
 
 - `uv sync --locked`: install locked dependencies and the editable CLI.
 - `uv run pytest -v`: run deterministic acceptance and regression checks.
-- `uv run ruff check src/`: check style and architectural imports.
+- `uv run ruff check src/ evals/ tests/`: check style and architectural imports.
 - `uv run uvicorn src.adapters.inbound.api.app:create_app --factory --host 127.0.0.1`: start REST.
 - `uv run incidentops triage --incident-id INC-1 --text "Reporte" --json`: classify without persistence.
 - `uv run incidentops health`: check actual database access.
 - `docker compose config -q`: validate runtime configuration; `docker compose up -d --build` starts API and PostgreSQL with an active engine.
 
 See README.md for `summary`, `create`, `sla`, stdin and readable output.
+See `docs/evaluations.md` for the isolated MLflow laboratory in `evals/`;
+`docker compose --profile eval up -d db-eval mlflow` starts its services.
+Keep experimental SDKs outside production layers and generated reports out of Git.
 
 ## Coding Style & Naming Conventions
 

@@ -16,6 +16,9 @@
 docs
 specs
 tests
+evals
+mlruns
+mlartifacts
 evidencias
 data
 build
