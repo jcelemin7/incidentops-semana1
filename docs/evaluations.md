@@ -177,3 +177,88 @@ proveedor indicó el siguiente reinicio aproximadamente a las **03:00 del
 Pacífico y pertenecen al proyecto; cambiar de clave del mismo proyecto no las
 restablece. Véase [límites oficiales de Gemini](https://aistudio.google.com/docs/rate-limits).
 No se requiere regenerar el dataset ni modificar el detector para reanudar.
+
+## Evaluación del agente de triaje
+
+H006 y [ADR-007](adr/007-plataforma-evaluacion-agentes-mlflow.md) amplían el
+laboratorio con diez casos, tres criterios deterministas y un juez de calidad.
+El diseño y el alcance están en [la especificación 006](../specs/006-triage-agent-evals/spec.md).
+
+```powershell
+uv run --env-file .env python -m evals.run_triage_eval
+uv run --env-file .env python -m evals.inspect_eval --experiment incidentops-triage-evals --output .test-artifacts/evals/triage_report.md
+```
+
+La opción `--skip-judge` omite el juez, pero no las llamadas del clasificador y
+embeddings. La comparación completa requiere veinte valoraciones nominales del
+juez. Se fija concurrencia uno y se conservan medias, cobertura, errores, dataset,
+modelos y contexto real; el código productivo no incorpora instrumentación.
+
+Las corridas son `triage_rules_baseline` y `triage_langgraph_agent`. La primera
+serializa `heuristic_baseline` conservando `raw_strategy="heuristic"`; no modifica
+el constructor productivo. La métrica `domain_contract_and_strategy` comprueba
+literales de severidad/equipo y estrategia agéntica, por lo que su cero en el
+baseline es una diferencia de método. La recuperación usa hasta tres abiertos
+o resueltos con umbral 0.45; no debe confundirse con verificación de duplicados.
+
+TRIAGE-10 es una expectativa exploratoria P1/Platform-SRE para Ingress. No amplía
+la política productiva P1 de saturación de BD y puede revelar un desacuerdo válido.
+Los demás casos evalúan impacto explícito; el historial no prueba alcance global.
+
+El juez se parametriza con `GEMINI_JUDGE_MODEL`; la configuración de ejemplo usa
+gemini-3.8-flash, distinto del clasificador. Sus capacidades se describen en la
+[referencia oficial](https://aistudio.google.com/docs/models/gemini-3.8-flash).
+Un modelo listado no acredita cuota ni éxito de generación. Las corridas con
+distintos modelos de juez deben identificarse y no mezclarse silenciosamente.
+
+## Calibración con revisión humana
+
+Cuando una corrida se completó sin juez por cuota, sus predicciones pueden
+valorarse posteriormente con `python -m evals.run_triage_eval --judge-existing ID`,
+cargando `.env` mediante uv. No clasifica de nuevo ni reconstruye el corpus y
+conserva el run_id que identifica la revisión humana. Rechaza juez previo,
+predicciones incompletas y dataset distinto. Los parámetros posthoc y judge_stage
+identifican esa etapa; judge_enabled conserva el valor de la ejecución inicial.
+
+Para una corrida concreta del agente, generar una revisión ciega y el formulario:
+
+```powershell
+uv run --env-file .env python -m evals.calibrate_triage --run-id ID --output .test-artifacts/evals/triage-calibration
+```
+
+Valorar las diez explicaciones usando reporte, severidad/equipo y contexto real,
+antes de consultar los veredictos del juez. Completar `human_labels.json` con
+`yes/no` y observaciones técnicas, conservando su run_id. El formulario no se
+sobrescribe si pertenece a otra corrida. Después:
+
+```powershell
+uv run --env-file .env python -m evals.calibrate_triage --run-id ID --labels .test-artifacts/evals/triage-calibration/human_labels.json --output .test-artifacts/evals/triage-calibration
+```
+
+El cálculo exige diez etiquetas y diez respuestas del juez válidas de la misma
+corrida. Informa TP/TN/FP/FN y acuerdo sobre diez; kappa es no definido cuando el
+acuerdo esperado es uno. No se rellenan etiquetas faltantes. EVALS_LOG.md conserva
+la matriz real y las evidencias; el formulario y los informes temporales quedan
+fuera de Git.
+
+### Resultados de triaje — 2026-12-10
+
+La comparación con `--skip-judge` completa diez casos por alternativa:
+
+| Criterio | Reglas | Agente |
+| --- | --- | --- |
+| Severidad exacta | 0.700 | 0.800 |
+| Equipo exacto | 0.900 | 1.000 |
+| Contrato y estrategia agéntica | 0.000 | 0.600 |
+
+Corridas: reglas `5d73a3fc4cf5421d8ebad233944bc1ee` y agente
+`43da41d75f2242d89680879147dbf230`; cobertura 10/10, cero errores en esos tres
+criterios. El agente usa respaldo en 01/03/07/08 y falla severidad en 08/10.
+El juez permanece pendiente por cuota diaria agotada de gemini-3.8-flash,
+confirmada mediante diagnóstico sin reintentos. El reinicio indicado es
+aproximadamente el 2026-12-11 a las 03:00 de Colombia; su disponibilidad real
+debe verificarse antes de completar las trazas guardadas. La revisión humana
+registra diez valoraciones asistidas sobre la misma corrida: nueve yes y un no
+en TRIAGE-08. La asistencia limita la independencia de esa referencia. La matriz
+de acuerdo permanece pendiente de los diez veredictos del juez. Las salidas
+completas de Ruff y las 277 pruebas aprobadas están en [EVALS_LOG.md](../EVALS_LOG.md).

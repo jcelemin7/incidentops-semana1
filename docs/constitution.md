@@ -1,6 +1,6 @@
 # Constitución de IncidentOps
 
-**Estado:** Vigente · **Versión:** 3.0.0 · **Actualizada:** 2026-12-01
+**Estado:** Vigente · **Versión:** 3.1.0 · **Actualizada:** 2026-12-10
 
 Define los principios de dominio, arquitectura y calidad del proyecto. `AGENTS.md` conserva las instrucciones operativas de contribución; el [roadmap](ROADMAP.md) describe los hitos de producto.
 
@@ -54,3 +54,30 @@ Las dependencias apuntan al núcleo. La composición e inyección de infraestruc
 - **Cambios:** las decisiones estructurales requieren ADR; los cambios de reglas requieren actualizar especificaciones y pruebas. Las discrepancias documentales se resuelven explícitamente antes de alterar comportamiento.
 
 ADR-003, ADR-004 y ADR-005 están Aceptados; H001–H004 están implementados. H004 cuenta con aceptación local e integración real PostgreSQL en contenedores, documentadas en SDD_LOG.md. La versión 3.0.0 sustituye la exclusividad del triaje por reglas de 2.0.0 por clasificación intercambiable con respaldo obligatorio; conserva la persistencia dual y las reglas temporales. La aceptación de ADR-005 no acredita implementación ni pruebas de H005.
+
+## 4. Evaluación aislada y calibración humana
+
+La versión 3.1.0 incorpora [ADR-006](adr/006-evaluacion-aislada-con-mlflow.md) y
+[ADR-007](adr/007-plataforma-evaluacion-agentes-mlflow.md), sin cambiar reglas de
+dominio ni el runtime productivo.
+
+- **Aislamiento:** todo evaluador reside en `evals/`. MLflow permanece prohibido
+  mediante Ruff TID251 en dominio, aplicación y adaptadores primarios. Las
+  corridas usan contenedores y volúmenes del perfil `eval`, con destino validado
+  antes de limpiar el corpus; no reinician ni registran consultas en la base operativa.
+- **Calidad medible:** se combinan criterios deterministas sobre contratos con
+  un juez parametrizado mediante `GEMINI_JUDGE_MODEL`. Se conservan versiones
+  de dataset, parámetros, identidades de corridas y cobertura por evaluador.
+  Errores, cuota agotada y valores ausentes no cuentan como aciertos.
+- **Aceptación separada:** las pruebas unitarias de evaluación son completamente
+  offline, sin red, claves, Docker ni servidor MLflow; la integración real se
+  verifica por separado.
+- **Calibración:** el juez se contrasta periódicamente con veredictos humanos
+  reales ligados a una corrida. No se inventan etiquetas ni se sustituyen por
+  respuestas de otro modelo. Sin todas las valoraciones se informa pendiente y
+  no se calcula un acuerdo ficticio. La rúbrica recibe reporte y contexto
+  recuperado; las etiquetas esperadas no sustituyen evidencia factual.
+- **Brechas de cobertura:** los casos exploratorios ajenos a la política vigente
+  se identifican expresamente. Permiten medir limitaciones, sin redefinir reglas
+  productivas ni modificar el baseline para elevar puntuaciones. Las pruebas
+  de evaluación aprobadas no implican exactitud perfecta del agente.

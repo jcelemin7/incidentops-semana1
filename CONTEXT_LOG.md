@@ -400,3 +400,51 @@ Ruff y 232 pruebas aprobadas. La revisión de 27 archivos no detecta secretos.
 Código Python productivo, baseline,
 servicios existentes y versiones previas permanecen intactos. HEAD se conserva
 en `4b8c6d522111aef5541cdde530ff80e0f47e11fd`.
+
+## H006 — Evaluación y calibración del triaje — 2026-12-10
+
+ADR-007 compara MLflow, LangSmith, Phoenix y Langfuse y complementa ADR-006
+sin sustituir su aislamiento aceptado. Ambas constituciones pasan a 3.1.0;
+`specs/006-triage-agent-evals/` reúne especificación, diseño, contratos y tareas.
+El laboratorio añade diez casos, tres evaluadores deterministas, un juez de
+fundamentación y calibración ligada a la identidad de una corrida. El contexto
+registrado procede de recuperaciones reales; las etiquetas esperadas no se
+presentan al juez como evidencia. Ingress conserva alcance exploratorio.
+
+La comparación completa sin juez registra baseline
+`5d73a3fc4cf5421d8ebad233944bc1ee` y agente
+`43da41d75f2242d89680879147dbf230`. Severidad/equipo/estrategia:
+0.700/0.900/0.000 y 0.800/1.000/0.600, con cobertura 10/10 y cero errores.
+El agente usa respaldo en 01/03/07/08; la ausencia de diagnóstico causal en
+el contrato impide atribuir un motivo concreto a cada respaldo.
+
+Un diagnóstico sin reintentos confirma cuota diaria agotada para el juez
+gemini-3.8-flash. Las ejecuciones incompletas se conservan y no se mezclan
+con la comparación sin juez. La recuperación admite evaluar las trazas
+guardadas sin repetir predicciones, verificando hashes y sin sobrescribir
+valoraciones existentes. Una comprobación real de MLflow con datos sintéticos
+y un evaluador determinista conserva ID de traza y salida sin llamadas de IA.
+La revisión humana asistida registra diez valoraciones: nueve yes y un no en
+TRIAGE-08, por contradicción entre la evidencia de caída global y la explicación
+de P2 provisional. La asistencia introduce riesgo de anclaje. Quedan pendientes
+el juez completo y el cálculo de acuerdo sobre la misma corrida.
+
+Ruff y 277 pruebas aprobadas, con 17 advertencias anteriores. La auditoría
+conserva 29 módulos Python productivos, fixture baseline, ADR-006 y tres
+archivos de dependencias/runtime. El corpus mantiene ocho incidentes y ocho
+embeddings canónicos. La evidencia completa está en `EVALS_LOG.md`; informes
+y formularios locales permanecen fuera de Git. La revisión de contenido no
+detecta credenciales ni transcripciones en los cambios.
+
+### Disponibilidad de juez alternativo — 2026-12-10
+
+La prueba nativa estructurada de gemini-3.1-flash-lite sobre TRIAGE-08 devuelve
+503 UNAVAILABLE por alta demanda, tras una petición sin reintentos en 19.604
+segundos. No produce valoración ni confirma cuota disponible. La configuración
+del juez y las trazas de MLflow se conservan; el diagnóstico queda en
+`.test-artifacts/evals/triage-3.1-flash-lite-probe.json`, fuera de Git.
+
+Una prueba equivalente de gemini-4-hydrogen devuelve también 503 UNAVAILABLE
+por alta demanda en 7.678 segundos. Se conserva el diagnóstico en
+`.test-artifacts/evals/triage-hydrogen-probe.json`, sin feedback nuevo, cambios
+de modelo configurado ni alteración de las predicciones o etiquetas humanas.

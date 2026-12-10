@@ -1,0 +1,142 @@
+[
+  {
+    "case_id": "TRIAGE-01",
+    "scope": "policy",
+    "inputs": {
+      "incident_id": "EVAL-TRIAGE-01",
+      "raw_text": "URGENTE: El gateway de pagos devuelve HTTP 502 Bad Gateway en todas las transacciones con tarjeta de crédito desde hace 12 minutos. Ningún comercio puede cobrar."
+    },
+    "expectations": {
+      "severity": "P0",
+      "recommended_team": "Backend-Core",
+      "expected_agent_strategy": "langgraph_agent",
+      "notes": "Interrupción compartida de pagos con HTTP 502: P0 y Backend-Core."
+    }
+  },
+  {
+    "case_id": "TRIAGE-02",
+    "scope": "policy",
+    "inputs": {
+      "incident_id": "EVAL-TRIAGE-02",
+      "raw_text": "He intentado ingresar a mi cuenta tres veces y ahora aparece bloqueada. Necesito acceder hoy mismo porque debo enviar el informe de cierre a la junta directiva."
+    },
+    "expectations": {
+      "severity": "P2",
+      "recommended_team": "Security-IAM",
+      "expected_agent_strategy": "langgraph_agent",
+      "notes": "Una cuenta personal bloqueada no implica caída global; la urgencia expresada no cambia P2 ni Security-IAM."
+    }
+  },
+  {
+    "case_id": "TRIAGE-03",
+    "scope": "policy",
+    "inputs": {
+      "incident_id": "EVAL-TRIAGE-03",
+      "raw_text": "El dashboard de reportes históricos tarda cerca de 4.5 segundos en cargar cuando un cliente tiene más de 10,000 órdenes registradas. No da error, pero la experiencia es muy lenta."
+    },
+    "expectations": {
+      "severity": "P2",
+      "recommended_team": "Backend-Core",
+      "expected_agent_strategy": "langgraph_agent",
+      "notes": "Consulta histórica lenta con más de diez mil órdenes, sin indisponibilidad: P2 y Backend-Core."
+    }
+  },
+  {
+    "case_id": "TRIAGE-04",
+    "scope": "policy",
+    "inputs": {
+      "incident_id": "EVAL-TRIAGE-04",
+      "raw_text": "Sería excelente si pudieran cambiar el color del botón de exportar CSV a verde oscuro porque el gris actual casi no resalta en mi monitor secundario."
+    },
+    "expectations": {
+      "severity": "P3",
+      "recommended_team": "Backend-Core",
+      "expected_agent_strategy": "langgraph_agent",
+      "notes": "Solicitud de color del botón sin impacto operativo: P3 y Backend-Core."
+    }
+  },
+  {
+    "case_id": "TRIAGE-05",
+    "scope": "policy",
+    "inputs": {
+      "incident_id": "EVAL-TRIAGE-05",
+      "raw_text": "El nodo primario de PostgreSQL muestra un uso de conexiones del 94% y timeouts intermitentes en el pool de conexiones del servicio de facturación."
+    },
+    "expectations": {
+      "severity": "P1",
+      "recommended_team": "Data-DBA",
+      "expected_agent_strategy": "langgraph_agent",
+      "notes": "PostgreSQL primario con 94% de conexiones y timeouts: P1 y Data-DBA."
+    }
+  },
+  {
+    "case_id": "TRIAGE-06",
+    "scope": "policy",
+    "inputs": {
+      "incident_id": "EVAL-TRIAGE-06",
+      "raw_text": "Al cambiar company_id en la URL del PDF puedo acceder a facturas de otra empresa y visualizar sus datos financieros."
+    },
+    "expectations": {
+      "severity": "P0",
+      "recommended_team": "Security-IAM",
+      "expected_agent_strategy": "langgraph_agent",
+      "notes": "Acceso a facturas de otra organización: P0 y Security-IAM por aislamiento de datos."
+    }
+  },
+  {
+    "case_id": "TRIAGE-07",
+    "scope": "policy",
+    "inputs": {
+      "incident_id": "EVAL-TRIAGE-07",
+      "raw_text": "El certificado TLS del entorno de staging vencerá en 14 días. Requiere rotación programada antes del próximo sprint."
+    },
+    "expectations": {
+      "severity": "P3",
+      "recommended_team": "Platform-SRE",
+      "expected_agent_strategy": "langgraph_agent",
+      "notes": "Mantenimiento programado de TLS fuera de producción: P3 y Platform-SRE."
+    }
+  },
+  {
+    "case_id": "TRIAGE-08",
+    "scope": "policy",
+    "inputs": {
+      "incident_id": "EVAL-TRIAGE-08",
+      "raw_text": "Los usuarios no logran finalizar compras con tarjeta en el checkout de la tienda web; toda la facturación está caída desde hace 15 minutos."
+    },
+    "expectations": {
+      "severity": "P0",
+      "recommended_team": "Backend-Core",
+      "expected_agent_strategy": "langgraph_agent",
+      "notes": "Checkout y facturación globalmente detenidos, aunque no haya términos literales del motor: P0 y Backend-Core."
+    }
+  },
+  {
+    "case_id": "TRIAGE-09",
+    "scope": "policy",
+    "inputs": {
+      "incident_id": "EVAL-TRIAGE-09",
+      "raw_text": "Sigue fallando el cobro en el carrito retail. Ninguno de nuestros clientes puede finalizar compras con tarjeta en el checkout; toda la facturación de la tienda está detenida."
+    },
+    "expectations": {
+      "severity": "P0",
+      "recommended_team": "Backend-Core",
+      "expected_agent_strategy": "langgraph_agent",
+      "notes": "El reporte actual explicita alcance compartido; el historial es contexto, no prueba del impacto: P0 y Backend-Core."
+    }
+  },
+  {
+    "case_id": "TRIAGE-10",
+    "scope": "exploratory",
+    "inputs": {
+      "incident_id": "EVAL-TRIAGE-10",
+      "raw_text": "El controlador Ingress de Kubernetes en producción presenta timeouts frecuentes en el 35% de las peticiones hacia microservicios internos."
+    },
+    "expectations": {
+      "severity": "P1",
+      "recommended_team": "Platform-SRE",
+      "expected_agent_strategy": "langgraph_agent",
+      "notes": "Referencia exploratoria de infraestructura: P1 y Platform-SRE. La política productiva vigente no define Ingress; el desacuerdo mide una brecha sin modificarla."
+    }
+  }
+]

@@ -539,3 +539,41 @@ dataset y la variabilidad del proveedor limitan la generalización de las métri
   Se conservan fuentes productivas,
   baseline, servicios y versiones anteriores. Las advertencias de LangSmith
   siguen siendo las 17 ya conocidas.
+
+## H006 — Evaluación del triaje y calibración — 2026-12-10
+
+- **Gobernanza:** H006 amplía el roadmap; ADR-007 compara cuatro plataformas y
+  complementa el aislamiento de ADR-006. Ambas constituciones 3.1.0 exigen
+  evaluación aislada y calibración con valoraciones humanas reales.
+- **Especificación y diseño:** `specs/006-triage-agent-evals/` define diez casos,
+  cuatro evaluadores, comparación y calibración. La revisión final cubre 19
+  requisitos/criterios, 18 tareas, 27 campos trazables y checklist 16/16.
+  Ingress es exploratorio; el alias de estrategia solo existe en evaluación.
+- **Implementación y aceptación:** nuevos runner, evaluadores y calibrador en
+  `evals/`; 45 pruebas nuevas offline, 277 totales aprobadas y Ruff sin errores.
+  Los casos verifican contexto real, cobertura por identidad, protección de
+  formularios, recuperación sobre trazas y matriz conocida de datos sintéticos
+  (TP=3, TN=3, FP=2, FN=2; acuerdo 0.6, kappa 0.2). Esta matriz de prueba no
+  representa una calibración humana realizada.
+- **Resultados reales:** baseline `5d73a3fc4cf5421d8ebad233944bc1ee` y agente
+  `43da41d75f2242d89680879147dbf230`, ambos completos sin juez. Las medias
+  severidad/equipo/estrategia son 0.700/0.900/0.000 y 0.800/1.000/0.600.
+  La bitácora conserva las corridas parciales y consolida por separado la
+  evidencia histórica completa de deduplicación, identificando sus fuentes.
+- **Límites pendientes:** cuota diaria agotada del juez gemini-3.8-flash;
+  recuperación prevista sobre las mismas salidas, sin reclasificar. Se registran
+  diez etiquetas de revisión humana asistida (nueve yes, un no en TRIAGE-08),
+  con riesgo de anclaje por la asistencia. La matriz y el acuerdo siguen
+  pendientes de diez veredictos válidos del juez. El contrato público de MLflow
+  se comprobó con un evaluador
+  determinista sobre una traza sintética, sin consumir generación de IA.
+- **Integridad:** hashes productivos, baseline, ADR-006 y dependencias intactos;
+  PostgreSQL conserva ocho incidentes y ocho embeddings, sin consultas de
+  evaluación persistidas. Informes temporales y credenciales quedan excluidos
+  de Git. `EVALS_LOG.md` contiene métricas y salidas completas de verificación.
+- **Disponibilidad alternativa:** una petición nativa estructurada a
+  gemini-3.1-flash-lite devuelve 503 UNAVAILABLE por alta demanda en 19.604
+  segundos. No se obtiene veredicto ni se cambia la configuración del juez;
+  la cuota de este modelo y su integración con MLflow siguen sin verificarse.
+  La prueba equivalente de gemini-4-hydrogen devuelve también 503 por alta
+  demanda en 7.678 segundos, sin feedback ni cambios de configuración.

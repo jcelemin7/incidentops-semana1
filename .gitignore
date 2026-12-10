@@ -21,4 +21,5 @@ pytest-cache-files-*/
 mlruns/
 mlartifacts/
 evals/dedup_report*.md
+evals/triage_report*.md
 evals/*_results.json

@@ -31,3 +31,12 @@ Preparar el servicio para una ejecución reproducible en contenedores con una ba
 Clasificar severidad, componente, equipo y correlación comprendiendo el reporte y usando incidentes históricos similares como referencia, desde REST, CLI y MCP. Conservar el motor por reglas como respaldo automático cuando la clasificación con IA no esté disponible o resulte inválida.
 
 **Resultado esperado:** interpretar reportes parafraseados, mostrar las referencias históricas utilizadas y continuar respondiendo ante fallos de IA o ausencia de historial, sin registrar el triaje directo.
+
+## H006 — Evaluación sistemática de agentes
+
+Comparar clasificadores por reglas y agentes mediante métricas exactas y calidad
+de justificación, sobre una plataforma de evaluación autohospedada y aislada.
+Contrastar periódicamente los veredictos automáticos con valoraciones humanas.
+
+**Resultado esperado:** disponer de comparaciones reproducibles, identificar
+degradaciones y conocer los desacuerdos del juez sin afectar datos operativos.

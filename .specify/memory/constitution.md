@@ -91,6 +91,33 @@ DEBE proceder de ejecuciones reales; lo no ejecutado DEBE figurar pendiente.
 Las reflexiones personales NO DEBEN inventarse, ni atribuirse
 acciones a herramientas o modelos que no se utilizaron.
 
+### VI. Evaluación aislada y calibración humana
+
+Conforme a ADR-006 y ADR-007, la evaluación DEBE residir en `evals/`, fuera de
+`src/`. MLflow DEBE permanecer prohibido mediante Ruff TID251 en dominio,
+aplicación y adaptadores primarios. Los experimentos DEBEN usar los servicios y
+volúmenes dedicados del perfil `eval`, con validación del destino antes de limpiar
+el corpus. Nunca DEBEN reiniciar ni registrar consultas en la base operativa.
+
+La evaluación DEBE combinar criterios deterministas sobre contratos estructurados
+con un juez configurado mediante GEMINI_JUDGE_MODEL. Las pruebas unitarias DEBEN
+funcionar sin red, claves, Docker ni servidor MLflow; la integración real se
+verifica por separado. Los errores, cuota agotada y respuestas ausentes NO DEBEN
+contarse como aciertos. Deben conservarse versiones de dataset, parámetros,
+identidades de corridas y cobertura de cada evaluador.
+
+La calidad del juez DEBE contrastarse periódicamente con veredictos humanos
+reales, asociados a una corrida concreta. No se permite inventar etiquetas humanas
+ni sustituirlas por valoraciones de otro modelo. Un juicio incompleto DEBE quedar
+pendiente, sin porcentajes de acuerdo ficticios. La rúbrica DEBE disponer del
+reporte y del contexto recuperado que sustenta la explicación, sin tratar las
+etiquetas esperadas como evidencia factual.
+
+Los casos exploratorios fuera de la política vigente DEBEN identificarse como
+tales. Sus expectativas permiten medir brechas, pero NO redefinen reglas
+productivas ni autorizan modificar el baseline para mejorar métricas. El éxito de
+las pruebas de evaluación NO implica exactitud perfecta del agente evaluado.
+
 ## Restricciones tecnológicas
 
 - Python >=3.10, dependencias gestionadas con `uv` y `uv.lock`.
@@ -134,4 +161,7 @@ ADR-005 reemplaza parcialmente la exclusividad del triaje por reglas de ADR-003 
 de la versión 2.0.0; conserva las fronteras hexagonales, persistencia y reglas SLA.
 Su aceptación NO acredita implementación ni pruebas de H005.
 
-**Version**: 3.0.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-12-01
+La versión 3.1.0 añade evaluación aislada y calibración humana conforme a ADR-006
+y ADR-007; conserva las reglas de dominio de 3.0.0.
+
+**Version**: 3.1.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-12-10

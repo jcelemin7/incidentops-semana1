@@ -135,6 +135,12 @@ con evaluadores deterministas y un juez externo. Los comandos, las guardas de
 destino y la interpretación de resultados están en [docs/evaluations.md](docs/evaluations.md).
 Los reportes generados permanecen fuera de Git.
 
+H006 añade diez casos de triaje, comparación por severidad/equipo/estrategia y
+calibración con revisión humana. Ejecuta `uv run --env-file .env python -m evals.run_triage_eval`;
+la evidencia de resultados y calibración se conserva en `EVALS_LOG.md`.
+La implementación y las pruebas offline están verificadas. Las valoraciones
+del juez y la matriz de acuerdo permanecen pendientes de disponibilidad del proveedor.
+
 ## Flujo de especificación y calidad
 
 La Constitución vigente está en `docs/constitution.md` y su representación para
