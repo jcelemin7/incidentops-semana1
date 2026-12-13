@@ -131,8 +131,10 @@ permisos de lectura y Python 3.12; verifica Ruff, pytest/cobertura y Compose en
 push a main/entregable-* y PR a main. YAML y pasos locales están validados.
 La primera fase (`007-security-edd`) aprobó el Quality Gate remoto en la
 [ejecución 49052030367](https://github.com/jcelemin7/incidentops-semana1/actions/runs/49052030367).
-La ampliación `008-security-hardening-gates` tiene validación local completa;
-su ejecución remota permanece pendiente de publicación.
+La ampliación `008-security-hardening-gates` aprobó también el Quality Gate
+remoto en la [ejecución 49062532193](https://github.com/jcelemin7/incidentops-semana1/actions/runs/49062532193),
+asociada al PR #2 y al commit `652464b`. CI (Python 3.12) aprobó 373 pruebas y
+cobertura 99.59%; la medición local (Python 3.14) conserva 99.54%.
 
 ## Ampliación V1/V4
 

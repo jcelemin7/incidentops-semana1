@@ -616,3 +616,13 @@ Evidencia reproducible local: `.test-artifacts/evals/alternative-judge/`, con
 resultados de cada alternativa, calibración, consola y comprobación de integridad.
 La suite global más reciente conserva 373 pruebas aprobadas y cobertura99.54%;
 esta etapa reejecutó las45 pruebas de evaluación relevantes, sin cambiar `src/`.
+
+### 4.5 Verificación remota del repositorio — 2026-12-12
+
+El [Quality Gate 49062532193](https://github.com/jcelemin7/incidentops-semana1/actions/runs/49062532193)
+aprobó el commit 652464b del PR #2: instalación locked, Ruff, Ruff S, 373 pruebas y
+Compose correctos. Cobertura 99.59% en Python 3.12, frente a 99.54% local en
+Python 3.14; difiere el cómputo de sentencias de models.py, sin cambios de reglas.
+Las menciones a CI pendiente en la sección 4.3 son el estado histórico anterior.
+La integración continua no invoca modelos externos y no sustituye la evaluación
+real y calibración de la sección 4.4.

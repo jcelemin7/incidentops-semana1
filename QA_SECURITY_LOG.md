@@ -126,7 +126,7 @@ La reverificación posterior de coherencia documental aprobó de nuevo 373 prueb
 en 16.50 segundos, con las mismas 65 advertencias y cobertura 99.54%. Ruff,
 Ruff S y Compose pasaron. H005 enlaza la evolución HTTP/cuarentena de feature008;
 el estado de CI distingue la ejecución aprobada de feature007 de la publicación
-pendiente de feature008.
+pendiente entonces de feature008; esa ejecución ya se completó como se detalla abajo.
 
 Ruff S inicial encontró cuatro hallazgos reales: S110 en cierre de cliente de
 triaje, recuperación de repositorio y respaldo de tokenizador; S101 en demostración
@@ -136,8 +136,18 @@ valores. No se añadieron supresiones ni cambios SQL ficticios.
 
 CI añade Ruff S y conserva instalación locked, fronteras, pytest/cobertura>=80% y
 Compose. El Quality Gate previo de feature007 pasó en GitHub Actions, ejecución
-49052030367. La ejecución remota de feature008 queda pendiente de publicación;
-los pasos locales pasan. El YAML y restricciones de dependencias se verifican localmente.
+49052030367. Feature008 aprobó la [ejecución remota 49062532193](https://github.com/jcelemin7/incidentops-semana1/actions/runs/49062532193)
+en el PR #2, commit `652464b`: dependencias bloqueadas, Ruff, Ruff S, pruebas,
+cobertura y Compose completados correctamente. El YAML también se validó localmente.
+
+```text
+GitHub Actions / Python 3.12: 373 passed in 16.91s
+TOTAL core: 389 statements, 1 miss, 102 branches, 1 partial, 99.59%
+```
+
+CI y local se informan por separado: `models.py` contabiliza 96 sentencias en
+Python 3.12 y 37 en Python 3.14; el resto de archivos y ramas coincide. Esto
+produce 99.59% remoto y 99.54% local sin cambios del núcleo ni exclusiones nuevas.
 
 Imagen production construida y comprobada con SQLite efímera, sin credenciales
 reales y sin MLflow instalado. Imagen tracing construida con grupo eval, UID10001

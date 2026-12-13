@@ -2,7 +2,7 @@
 
 **Feature Branch**: `008-security-hardening-gates`
 **Created**: 2026-12-12
-**Status**: Implemented; validación local e integración completadas, CI remota pendiente.
+**Status**: Implemented; validación local, integración y Quality Gate remoto completados.
 **Scope**: H007; continuación de `007-security-edd` y ADR-009.
 
 ## User Scenarios & Testing *(mandatory)*

@@ -551,3 +551,14 @@ assessments, hashes de predicciones y formulario, ausencia de credenciales y
 corpus de ocho incidentes/embeddings. T015/T016 completadas en specs006;
 EVALS_LOG.md contiene métricas, matriz y consola. CI remota de feature008
 permanece pendiente de publicación.
+
+## Quality Gate remoto de H007 — 2026-12-12
+
+El commit 652464b aprobó la ejecución 49062532193 de GitHub Actions, PR #2:
+https://github.com/jcelemin7/incidentops-semana1/actions/runs/49062532193
+Instalación bloqueada, Ruff, Ruff S, pytest/cobertura y Compose completados.
+CI Python 3.12: 373 pruebas aprobadas en 16.91 segundos y cobertura 99.59%.
+La medición local Python 3.14 conserva 373 pruebas y 99.54%; difiere el número de
+sentencias de models.py (96 frente a 37), no las reglas ni las ramas verificadas.
+Las menciones anteriores a CI pendiente describen el estado previo a publicación.
+QA_SECURITY_LOG.md y el estado de feature008 incorporan la evidencia remota real.
