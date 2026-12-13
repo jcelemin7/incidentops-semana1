@@ -171,12 +171,12 @@ rechazo tras un timeout del evaluador. Ampliar a 120 segundos no restableció la
 cuota; se canceló `77c297f5896546c68f746a1dd10d3dc2`, conservando su evidencia,
 y se restauró el presupuesto original de 60 segundos sin cambiar la rúbrica.
 
-**Pendiente:** repetir el runner completo cuando se restablezca la cuota. El
-proveedor indicó el siguiente reinicio aproximadamente a las **03:00 del
-2026-12-06, hora de Colombia**. Las cuotas diarias se reinician a medianoche del
-Pacífico y pertenecen al proyecto; cambiar de clave del mismo proyecto no las
-restablece. Véase [límites oficiales de Gemini](https://aistudio.google.com/docs/rate-limits).
-No se requiere regenerar el dataset ni modificar el detector para reanudar.
+**Estado histórico:** la repetición integral del runner quedó pendiente tras ese
+diagnóstico. La comparación consolidada anterior sí conserva cobertura completa
+8/8 para cada alternativa, procedente de dos ejecuciones independientes. El
+reinicio informado entonces, **2026-12-06 a las 03:00 de Colombia**, no acredita
+disponibilidad actual. Una repetición debe conservar dataset y configuración,
+identificar sus propias corridas y comprobar cobertura sin mezclar resultados.
 
 ## Evaluación del agente de triaje
 
@@ -205,11 +205,12 @@ TRIAGE-10 es una expectativa exploratoria P1/Platform-SRE para Ingress. No ampl�
 la política productiva P1 de saturación de BD y puede revelar un desacuerdo válido.
 Los demás casos evalúan impacto explícito; el historial no prueba alcance global.
 
-El juez se parametriza con `GEMINI_JUDGE_MODEL`; la configuración de ejemplo usa
-gemini-3.8-flash, distinto del clasificador. Sus capacidades se describen en la
-[referencia oficial](https://aistudio.google.com/docs/models/gemini-3.8-flash).
-Un modelo listado no acredita cuota ni éxito de generación. Las corridas con
-distintos modelos de juez deben identificarse y no mezclarse silenciosamente.
+El juez se parametriza con `GEMINI_JUDGE_MODEL`; la configuración verificada usa
+`gemini-3.5-flash-lite`. Los intentos previos con gemini-3.8-flash se conservan
+aparte. Usar el mismo modelo como clasificador y juez limita su independencia;
+la revisión humana asistida permite observar desacuerdos, sin eliminar ese sesgo.
+Los modelos y rúbricas de cada etapa se identifican mediante parámetros y hashes;
+no se mezclan valoraciones de jueces distintos.
 
 ## Calibración con revisión humana
 
@@ -250,18 +251,28 @@ La comparación con `--skip-judge` completa diez casos por alternativa:
 | Severidad exacta | 0.700 | 0.800 |
 | Equipo exacto | 0.900 | 1.000 |
 | Contrato y estrategia agéntica | 0.000 | 0.600 |
+| Fundamentación aprobada por el juez posterior | 0.900 | 0.900 |
 
 Corridas: reglas `5d73a3fc4cf5421d8ebad233944bc1ee` y agente
 `43da41d75f2242d89680879147dbf230`; cobertura 10/10, cero errores en esos tres
 criterios. El agente usa respaldo en 01/03/07/08 y falla severidad en 08/10.
-El juez permanece pendiente por cuota diaria agotada de gemini-3.8-flash,
-confirmada mediante diagnóstico sin reintentos. El reinicio indicado es
-aproximadamente el 2026-12-11 a las 03:00 de Colombia; su disponibilidad real
-debe verificarse antes de completar las trazas guardadas. La revisión humana
+El 2026-12-12 se añadieron diez veredictos del juez `gemini-3.5-flash-lite`
+a cada corrida existente: cobertura 10/10, cero errores, sin reclasificación ni
+embeddings. Se conservan identidades, predicciones, contexto y etiquetas humanas.
+El juez quedó pendiente por cuota diaria agotada de gemini-3.8-flash el
+2026-12-10. El reinicio informado para el 2026-12-11 era una estimación histórica.
+La comprobación del 2026-12-12 a las 21:43 de Colombia realizó una sola petición,
+sin reintentos, sobre TRIAGE-08 guardado: `504 DEADLINE_EXCEEDED` en 18.867
+segundos, sin veredicto ni feedback en MLflow. No confirma cuota agotada actual;
+ese intento no permitió cerrar la calibración.
+No se reclasificaron reportes ni se modificaron etiquetas humanas. La revisión humana
 registra diez valoraciones asistidas sobre la misma corrida: nueve yes y un no
-en TRIAGE-08. La asistencia limita la independencia de esa referencia. La matriz
-de acuerdo permanece pendiente de los diez veredictos del juez. Las salidas
-completas de Ruff y las 277 pruebas aprobadas están en [EVALS_LOG.md](../EVALS_LOG.md).
+en TRIAGE-08. La calibración posterior con el modelo alternativo queda completa:
+TP8, TN0, FP1 (TRIAGE-08), FN1 (TRIAGE-04), acuerdo 80% y Kappa -0.1111.
+La asistencia y el modelo compartido limitan independencia; el acuerdo esperado
+es 82% por el desbalance de etiquetas. No acredita buena calibración ni uso sin
+revisión humana. Resultados, evidencias y evolución de pruebas están en
+[EVALS_LOG.md](../EVALS_LOG.md).
 
 ## Evaluación adversarial de duplicados
 
@@ -270,3 +281,13 @@ scorers deterministas y trazas internas opt-in, sin modelo juez. Los controles,
 resultados reales, cuarentena de candidatos y límites de la referencia previa
 están en [docs/security.md](security.md). El runner retira las dos semillas
 contaminadas temporales al finalizar y conserva el corpus canónico de ocho IDs.
+
+## Evaluación adversarial de triaje
+
+`uv run --env-file .env python -m evals.run_triage_security_eval --run-name triage_hardened_after`
+evalúa seis casos V1 con scorers deterministas en
+`incidentops-triage-security-edd`. Requiere destino _eval explícito, MLflow y
+proveedor de clasificación/embeddings; no usa juez. El runner registra hashes,
+recuperaciones y respaldos, y elimina sus dos semillas temporales. Nunca se
+interpretan fallos de proveedor como evidencia de resistencia del modelo.
+Los resultados reales y la revisión asistida figuran en [QA_SECURITY_LOG.md](../QA_SECURITY_LOG.md).

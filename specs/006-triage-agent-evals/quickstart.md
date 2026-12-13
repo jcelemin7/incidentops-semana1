@@ -38,3 +38,10 @@ uv run --env-file .env python -m evals.run_triage_eval --judge-existing ID
 Este modo admite baseline o agente, pero rechaza predicciones ajenas, incompletas
 o con juez ya presente. Conserva run_id y huella de salida y registra la etapa
 posterior mediante parámetros posthoc y tag judge_stage.
+
+La evaluación posterior verificada usa `GEMINI_JUDGE_MODEL=gemini-3.5-flash-lite`.
+Las dos corridas documentadas en EVALS_LOG.md ya tienen juez completo; no repetir
+sus valoraciones. `.gitattributes` conserva LF en el dataset para reproducir su
+huella original incluso en Windows. La calibración completada tiene acuerdo80%
+y Kappa -0.1111; los desacuerdos forman parte de la evidencia, no se corrigen
+alterando etiquetas o predicciones.

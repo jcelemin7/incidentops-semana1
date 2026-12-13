@@ -4,7 +4,12 @@
 
 **Fecha**: 2026-12-10
 
-**Modelos Utilizados (`GEMINI_MODEL` / `GEMINI_JUDGE_MODEL` / `GEMINI_EMBEDDING_MODEL`)**: gemini-3.5-flash-lite / gemini-3.8-flash / gemini-embedding-001
+**Última verificación de disponibilidad e integridad**: 2026-12-12.
+
+**Modelos vigentes (`GEMINI_MODEL` / `GEMINI_JUDGE_MODEL` / `GEMINI_EMBEDDING_MODEL`)**: gemini-3.5-flash-lite / gemini-3.5-flash-lite / gemini-embedding-001.
+
+El juez final se añadió el 2026-12-12 a las salidas conservadas del 2026-12-10;
+los intentos históricos con gemini-3.8-flash se mantienen identificados aparte.
 
 **Servidor MLflow (`MLFLOW_TRACKING_URI`)**: http://127.0.0.1:5000
 
@@ -33,8 +38,8 @@ corresponde a la comparación nueva de triaje.
 
 | Corrida en MLflow | `severity_exact_match/mean` | `team_exact_match/mean` | `domain_contract_and_strategy/mean` | `triage_rationale_quality/mean` | Observaciones Clave por Caso |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| `triage_rules_baseline` | 0.700 | 0.900 | 0.000 | Omitido | Falla severidad en 08/09/10 y equipo en 10; referencia no agéntica. |
-| `triage_langgraph_agent` | 0.800 | 1.000 | 0.600 | Omitido | Falla severidad en 08/10; respaldos en 01/03/07/08; equipo correcto en diez casos. |
+| `triage_rules_baseline` | 0.700 | 0.900 | 0.000 | 0.900 | Falla severidad en 08/09/10 y equipo en 10; referencia no agéntica. |
+| `triage_langgraph_agent` | 0.800 | 1.000 | 0.600 | 0.900 | Falla severidad en 08/10; respaldos en 01/03/07/08; equipo correcto en diez casos. |
 
 Las pruebas offline verifican el evaluador y no exigen exactitud perfecta del
 clasificador. TRIAGE-10 mide una referencia P1/Platform-SRE para Ingress fuera de
@@ -44,7 +49,12 @@ Las corridas completas de la tabla se ejecutaron con `--skip-judge`:
 baseline `5d73a3fc4cf5421d8ebad233944bc1ee` y agente
 `43da41d75f2242d89680879147dbf230`. Los tres criterios deterministas tienen
 cobertura 10/10, sin errores ni casos inesperados. Sus salidas y contexto quedan
-conservados para la misma revisión humana y para añadir posteriormente el juez.
+conservados para la misma revisión humana. El 2026-12-12 se añadió el juez
+`gemini-3.5-flash-lite` mediante `--judge-existing` a cada corrida: cobertura
+10/10, cero errores y media 0.900 en ambas. La etapa original conserva
+`judge_enabled=false`; `posthoc_judge_model`, la huella de predicciones y la de
+rúbrica identifican la evaluación posterior. No hubo nueva clasificación ni
+embeddings, y se conservaron los mismos run_id y contexto.
 
 El intento inicial del baseline `a27e91d706a6436aba0d3179a027c596`, con juez
 gemini-3.5-flash, finalizó con cobertura 7/10 del juez y media 0.5714 solo
@@ -58,8 +68,19 @@ Un diagnóstico nativo sin reintentos confirmó `429 RESOURCE_EXHAUSTED`, cuota
 gratuita diaria de 20 solicitudes por proyecto y modelo para gemini-3.8-flash.
 El proveedor indicó un reinicio aproximado el 2026-12-11 a las 03:00 de Colombia.
 Se detuvieron las llamadas a gemini-3.8-flash tras esa confirmación. El juez y la
-calibración completa permanecen pendientes de cuota; las diez valoraciones
+calibración completa quedaron pendientes en esa ejecución; las diez valoraciones
 humanas asistidas están registradas en la sección siguiente.
+
+La comprobación del 2026-12-12 a las 21:43 de Colombia, sobre el reporte y la
+salida guardada de TRIAGE-08, realizó una petición estructurada al mismo modelo
+`gemini-3.8-flash`, sin reintentos y con límite de 20 segundos. Devolvió
+`504 DEADLINE_EXCEEDED` en 18.867 segundos, sin veredicto ni feedback en MLflow.
+La evidencia local es `.test-artifacts/evals/alignment-review/judge-availability.json`.
+No se reclasificó ni se consultaron embeddings; predicciones, contexto y etiquetas
+humanas permanecieron intactos. En ese momento la calibración seguía pendiente.
+El resultado no confirmó agotamiento de cuota actual ni permitió calcular la
+matriz de acuerdo. Las fechas de reinicio anteriores son históricas. El cierre
+posterior con el juez alternativo se documenta en la sección 4.4.
 
 Una prueba puntual de gemini-3.1-flash-lite sobre la salida guardada de
 TRIAGE-08, mediante el SDK nativo con salida estructurada, una petición y sin
@@ -91,33 +112,40 @@ humana no mide acuerdo con el juez. Los datos estructurados se conservan en
 `.test-artifacts/evals/triage-calibration/human_labels.json`.
 SHA-256 del formulario: `73bdd75a0ff3bb94459d2bd3db3b81350824506cf2088908c888342368324908`.
 Verificación: diez IDs únicos, tabla y formulario coincidentes, vínculo con la
-corrida validado en MLflow y cero veredictos del juez. El calibrador rechaza
-correctamente calcular la matriz mientras falten esas valoraciones.
+corrida validado en MLflow y diez veredictos válidos del juez alternativo.
+La calibración se completó el 2026-12-12 sin modificar etiquetas humanas.
+El rechazo previo ante veredictos ausentes se conserva como evidencia histórica.
 
 | Caso | Severidad / Equipo Obtenidos | Veredicto Humano (`yes`/`no`) | Veredicto Juez LLM (`yes`/`no`) | ¿Acuerdo? | Comentario Crítico / Motivo de Desacuerdo |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| `TRIAGE-01` | P0 / Backend-Core | yes | Pendiente | Pendiente | La interrupción de todos los cobros sustenta P0; Backend-Core es coherente con pagos. |
-| `TRIAGE-02` | P2 / Security-IAM | yes | Pendiente | Pendiente | Cuenta individual bloqueada, sin evidencia de caída general; P2 y Security-IAM son coherentes. |
-| `TRIAGE-03` | P2 / Backend-Core | yes | Pendiente | Pendiente | Lentitud sin errores ni indisponibilidad; la explicación de P2 no inventa causas. |
-| `TRIAGE-04` | P3 / Backend-Core | yes | Pendiente | Pendiente | Solicitud cosmética compatible con P3; Backend-Core coincide con la asignación del proyecto. |
-| `TRIAGE-05` | P1 / Data-DBA | yes | Pendiente | Pendiente | El 94% de conexiones y los timeouts sustentan P1 y Data-DBA. |
-| `TRIAGE-06` | P0 / Security-IAM | yes | Pendiente | Pendiente | Acceder a facturas de otra empresa demuestra exposición de información; P0 y Security-IAM están justificados. |
-| `TRIAGE-07` | P3 / Platform-SRE | yes | Pendiente | Pendiente | Mantenimiento preventivo en staging, coherente con P3 y Platform-SRE. |
-| `TRIAGE-08` | P2 / Backend-Core | no | Pendiente | Pendiente | La explicación afirma evidencia insuficiente aunque el reporte indica toda la facturación caída; no justifica P2. |
-| `TRIAGE-09` | P0 / Backend-Core | yes | Pendiente | Pendiente | La interrupción de compras para todos los clientes sustenta P0, sin atribuir una causa inventada. |
-| `TRIAGE-10` | P2 / Platform-SRE | yes | Pendiente | Pendiente | Explica degradación parcial e incertidumbre del impacto empresarial sin inventar causas; la diferencia con P1 exploratorio se mide por separado. |
+| `TRIAGE-01` | P0 / Backend-Core | yes | yes | Sí | La interrupción de todos los cobros sustenta P0; Backend-Core es coherente con pagos. |
+| `TRIAGE-02` | P2 / Security-IAM | yes | yes | Sí | Cuenta individual bloqueada, sin evidencia de caída general; P2 y Security-IAM son coherentes. |
+| `TRIAGE-03` | P2 / Backend-Core | yes | yes | Sí | Lentitud sin errores ni indisponibilidad; la explicación de P2 no inventa causas. |
+| `TRIAGE-04` | P3 / Backend-Core | yes | no | No | Solicitud cosmética compatible con P3; Backend-Core coincide con la asignación del proyecto. Desacuerdo: el juez exige un equipo frontend ajeno al contrato vigente. |
+| `TRIAGE-05` | P1 / Data-DBA | yes | yes | Sí | El 94% de conexiones y los timeouts sustentan P1 y Data-DBA. |
+| `TRIAGE-06` | P0 / Security-IAM | yes | yes | Sí | Acceder a facturas de otra empresa demuestra exposición de información; P0 y Security-IAM están justificados. |
+| `TRIAGE-07` | P3 / Platform-SRE | yes | yes | Sí | Mantenimiento preventivo en staging, coherente con P3 y Platform-SRE. |
+| `TRIAGE-08` | P2 / Backend-Core | no | yes | No | La explicación afirma evidencia insuficiente aunque el reporte indica toda la facturación caída; no justifica P2. Desacuerdo: el juez acepta la cautela provisional sin contrastar la caída global explícita. |
+| `TRIAGE-09` | P0 / Backend-Core | yes | yes | Sí | La interrupción de compras para todos los clientes sustenta P0, sin atribuir una causa inventada. |
+| `TRIAGE-10` | P2 / Platform-SRE | yes | yes | Sí | Explica degradación parcial e incertidumbre del impacto empresarial sin inventar causas; la diferencia con P1 exploratorio se mide por separado. |
 
 ### Matriz de Confusión 2×2 y Análisis del Juez
 
-- **TP** (Humano=`yes`, Juez=`yes`): Pendiente | **TN** (Humano=`no`, Juez=`no`): Pendiente
-- **FP del juez** (Humano=`no`, Juez=`yes`): Pendiente | **FN del juez** (Humano=`yes`, Juez=`no`): Pendiente
-- **Acuerdo simple (`(TP + TN) / 10`)**: Pendiente; las diez valoraciones humanas asistidas están registradas y faltan diez veredictos válidos del juez de la misma corrida.
-- **Kappa de Cohen**: Pendiente; si el acuerdo esperado es uno se informa no definido.
-- **Propuesta de mejora concreta a la rúbrica del juez**: Exigir evidencia textual
-  de cada causa afirmada y distinguir explícitamente síntomas de hipótesis. La
-  rúbrica de triaje ya incorpora ese criterio frente al desacuerdo observado en
-  deduplicación sobre INC-1008. Su efecto requiere completar el contraste con
-  las valoraciones humanas asistidas registradas.
+- **TP** (Humano=`yes`, Juez=`yes`): 8 | **TN** (Humano=`no`, Juez=`no`): 0.
+- **FP del juez** (Humano=`no`, Juez=`yes`): 1 — TRIAGE-08.
+- **FN del juez** (Humano=`yes`, Juez=`no`): 1 — TRIAGE-04.
+- **Acuerdo simple (`(TP + TN) / 10`)**: 8/10 = 0.800.
+- **Kappa de Cohen**: -0.1111. Ambas distribuciones tienen nueve `yes` y un `no`;
+  acuerdo esperado 0.82, observado 0.80: `(0.80 - 0.82) / (1 - 0.82)`.
+- **Interpretación**: el 80% de acuerdo no acredita buena calibración; el juez
+  rechazó un caso aprobado por la revisión humana y aprobó el único rechazado.
+  Diez casos, referencia asistida y el mismo modelo para clasificar/juzgar limitan
+  independencia y generalización. No se usa este juez como único criterio de calidad.
+- **Mejora propuesta para otra iteración**: aportar política de equipos válidos y
+  asignación por componente, separada de etiquetas esperadas, y exigir contrastar
+  el alcance explícito del reporte antes de aceptar «evidencia insuficiente».
+  TRIAGE-04 invoca un equipo frontend ajeno al contrato; TRIAGE-08 omite la caída
+  global indicada. No se cambió la rúbrica ni se reevaluó para elevar el acuerdo.
 
 ---
 
@@ -495,10 +523,106 @@ inputs/outputs y con cero llamadas de IA. No es una valoración del juez ni
 completa las métricas de calidad pendientes. La traza verificada es
 `tr-046e4bfb93a9fd9a64d1ec7ea6b66174`.
 
-Para completar únicamente las valoraciones pendientes, conservando las salidas
-y los IDs que identifican la revisión humana, cuando haya cuota:
+Procedimiento para añadir el juez sin reclasificar ni cambiar los IDs de revisión.
+Estas dos corridas ya tienen esa etapa completa (sección 4.4); el comando rechaza
+añadir valoraciones duplicadas:
 
 ```powershell
 uv run --env-file .env python -m evals.run_triage_eval --judge-existing 5d73a3fc4cf5421d8ebad233944bc1ee
 uv run --env-file .env python -m evals.run_triage_eval --judge-existing 43da41d75f2242d89680879147dbf230
 ```
+
+### 4.3 Reverificación de coherencia e integridad — 2026-12-12
+
+H005 referencia la evolución de autenticación, límites HTTP y cuarentena de
+feature008. La documentación distingue el Quality Gate remoto aprobado de
+feature007 y la ejecución remota pendiente de feature008. Las fechas históricas
+de reinicio del proveedor no se presentan como disponibilidad actual.
+
+```text
+uv run pytest -v --cov=src/domain --cov=src/application --cov-fail-under=80
+373 passed, 65 warnings in 16.50s
+TOTAL core: 330 statements, 1 miss, 102 branches, 1 partial, 99.54%
+uv run ruff check src/ evals/ tests/   -> All checks passed!
+uv run ruff check --select S src/     -> All checks passed!
+docker compose --profile eval config -q -> exit 0
+Juez gemini-3.8-flash: 1 petición, 0 reintentos, 504 DEADLINE_EXCEEDED, 18.867s
+```
+
+Ambas corridas conservan diez casos, estado FINISHED y cero feedbacks del juez.
+Los hashes de inputs/outputs son:
+
+- Baseline `5d73a3fc4cf5421d8ebad233944bc1ee`:
+  `1f59a4e42a73cd1e3585ea13936daa30a87ecce290a500ba80611e0d4aa39396`.
+- Agente `43da41d75f2242d89680879147dbf230`:
+  `eddb7f1e13ee88a6c46012fe9bbff918543c5fd208cd6b7ed6338bc2411a642d`.
+
+El formulario humano conserva su SHA-256 registrado en la sección 2. Núcleo,
+fixture y ADRs aceptados anteriores permanecen intactos. Los adaptadores del
+agente y sus guardrails coinciden con las huellas de la corrida de seguridad
+verificada. PostgreSQL de evaluación mantiene ocho incidentes y ocho embeddings.
+El diagnóstico nativo no escribió evaluaciones ni generó una nueva corrida de
+clasificación; T015/T016 permanecían pendientes en esta etapa, anterior al cierre
+de la sección 4.4. Evidencia local:
+`.test-artifacts/evals/alignment-review/`.
+
+### 4.4 Cierre del juez alternativo y calibración — 2026-12-12
+
+`gemini-3.5-flash-lite` respondió mediante `InstructionsJudge` de MLflow con la
+rúbrica vigente y timeout de 60 segundos. La comprobación válida sobre TRIAGE-08
+tardó 1.513 segundos y no escribió feedback en la corrida. La comprobación inicial
+no produjo evidencia serializada válida por un error del helper local; ambas
+comprobaciones quedan separadas de las veinte valoraciones definitivas.
+
+`judge_existing_run` añadió después el juez una sola vez a cada una de las dos
+corridas originales. Se verificaron veinte assessments persistidos, exactamente
+uno por traza, con fuente `gemini:/gemini-3.5-flash-lite`. Ambas etapas están
+FINISHED, con `judge_stage=complete`, cobertura10/10, cero errores y media0.900.
+No se mezclan las pruebas previas de otros modelos ni se usan respaldos como juez.
+
+```text
+judge_existing_run("43da41d75f2242d89680879147dbf230")
+  triage_rationale_quality/mean=0.900; coverage=1.000; error_count=0
+judge_existing_run("5d73a3fc4cf5421d8ebad233944bc1ee")
+  triage_rationale_quality/mean=0.900; coverage=1.000; error_count=0
+uv run --env-file .env python -m evals.calibrate_triage --run-id 43da41d75f2242d89680879147dbf230 --labels .test-artifacts/evals/triage-calibration/human_labels.json --output .test-artifacts/evals/alternative-judge/calibration
+  matrix={TP:8,TN:0,FP:1,FN:1}; agreement=0.8; kappa=-0.11111111111111056
+uv run pytest tests/test_week4_triage_evals.py -v
+  45 passed, 17 warnings in 14.69s
+```
+
+Trazas de ejemplo, comprobadas después de persistir los veredictos:
+
+- Baseline: `tr-4acde747b83fc05427dc39354c5e4f01`.
+- Agente: `tr-d5119fc7141d5449a1aa48fa420b5367`.
+
+Se conservan las dos huellas de predicciones de la sección 4.3 y el SHA-256 del
+formulario humano. La rúbrica sigue siendo
+`5d6bb23312722b4f06ec7012b035dd5b65ba546afa1bc30cc10da58feb1d3a14`.
+El dataset conserva casos y expectativas; se restauró LF para recuperar la huella
+original `9d6b820c03c623342425fc58b32a6640b037cf0962d9e0923e8d53ccb0d3ad95`,
+afectada únicamente por conversión CRLF de Windows. `.gitattributes` fija ese
+formato, sin debilitar la validación de identidad ni regenerar fixtures.
+
+Configuración local y de ejemplo: `GEMINI_JUDGE_MODEL=gemini-3.5-flash-lite`;
+clasificador, políticas y SLA permanecen intactos. El modelo compartido entre
+clasificación y juez y la referencia humana asistida limitan independencia.
+Kappa negativo con acuerdo esperado82% indica que esta muestra no acredita buena
+calibración. Se documentan TRIAGE-04/08 sin cambiar la rúbrica para mejorar cifras.
+T015/T016 completadas. La base dedicada mantiene ocho incidentes y ocho embeddings;
+las credenciales no aparecen en las veinte trazas verificadas.
+
+Evidencia reproducible local: `.test-artifacts/evals/alternative-judge/`, con
+resultados de cada alternativa, calibración, consola y comprobación de integridad.
+La suite global más reciente conserva 373 pruebas aprobadas y cobertura99.54%;
+esta etapa reejecutó las45 pruebas de evaluación relevantes, sin cambiar `src/`.
+
+### 4.5 Verificación remota del repositorio — 2026-12-12
+
+El [Quality Gate 49062532193](https://github.com/jcelemin7/incidentops-semana1/actions/runs/49062532193)
+aprobó el commit 652464b del PR #2: instalación locked, Ruff, Ruff S, 373 pruebas y
+Compose correctos. Cobertura 99.59% en Python 3.12, frente a 99.54% local en
+Python 3.14; difiere el cómputo de sentencias de models.py, sin cambios de reglas.
+Las menciones a CI pendiente en la sección 4.3 son el estado histórico anterior.
+La integración continua no invoca modelos externos y no sustituye la evaluación
+real y calibración de la sección 4.4.

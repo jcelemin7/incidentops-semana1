@@ -1,5 +1,6 @@
 """Composición local diferida: conecta puertos y adaptadores fuera del núcleo."""
 
+import logging
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -59,7 +60,7 @@ class IncidentServiceProvider:
                 try:
                     self.close()
                 except Exception:
-                    pass
+                    logging.getLogger(__name__).warning("No fue posible cerrar el repositorio no disponible.")
             return available
 
 

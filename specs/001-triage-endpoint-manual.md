@@ -108,3 +108,11 @@ Los siguientes escenarios están automatizados con `pytest`, ejecutable mediante
 | CORS | Un origen configurado y otro no autorizado | El navegador solicita permiso para consumir el servicio | Solo el autorizado recibe permiso CORS. |
 
 Los casos de SLA y ciclo de vida se reservan para los hitos que los incorporen. Esta especificación fija comportamiento observable; no contiene un plan de archivos ni tareas de implementación.
+
+## Evolución de seguridad HTTP — H007
+
+`specs/008-security-hardening-gates/` aplica límites de transporte REST ID64 y
+reporte4000, preservando CLI/MCP ID128 y reporte10000. Con clave configurada,
+`/triage` y su ruta versionada exigen X-API-Key; salud continúa pública. Los
+resultados de negocio mantienen paridad dentro de las entradas comunes admitidas.
+Los fallos inesperados conservan error estructurado y CORS con mensaje genérico.

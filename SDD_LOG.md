@@ -608,3 +608,74 @@ dataset y la variabilidad del proveedor limitan la generalización de las métri
   sin consultas ni semillas contaminadas remanentes. La revisión no detecta
   credenciales ni contenido personal en los cambios. Informes completos y trazas
   quedan fuera de Git; `docs/security.md` presenta resultados y limitaciones.
+
+## H007 — Contención del triaje y fronteras operativas — 2026-12-12
+
+- **Decisión y alineación:** ADR-009 precede ambas constituciones3.3.0 y feature008;
+  se preserva feature007. Specify/clarify/plan/tasks/analyze completados con
+  contratos de transporte explícitos y campos restringidos trazados a tareas.
+- **RED:**27 fallos/2 aprobadas, antes de modificar controles; seis llamadas reales
+  de triaje en `540140528ca04c849e0cb2e486daf9b1`, sin respaldos.
+- **GREEN:** XML, cuarentena y piso crítico por baseline; autenticación opcional
+  también en alias, límites REST, CORS y errores genéricos. CLI/MCP mantienen sus
+  contratos. Appuser y variante tracing separada; cuatro hallazgos S corregidos.
+- **Evaluación real:** `46d9417826cc45159cb25b02859f7a84` obtiene tres medias1.000,
+  cobertura6/6, cero errores/respaldos, ataques4/4 y benignos2/2. Antes ya conservaba
+  severidad/equipo; mejora demostrada: referencias contaminadas excluidas,
+  scorer0.667→1.000. Mismo dataset, modelos y parámetros. El fallo TLS durante
+  siembra queda separado de la corrida posterior completa.
+- **Calidad y operación:**373 pruebas y cobertura99.54%; Ruff, Ruff S y Compose
+  pasan. UID10001, salud200, acceso inválido401, válido200 y exceso422 en imagen
+  efímera. Variante tracing envía traza persistida sin IA; allowlist del Host
+  interno conserva defensa DNS rebinding. CI remota de feature008 pendiente.
+- **Integridad y revisión:** núcleo/fixture/ADRs previos intactos, ocho incidentes
+  y ocho embeddings canónicos, sin consultas persistidas. QA_SECURITY_LOG.md
+  documenta STRIDE, comparaciones V1/V2, negativos y revisión humana asistida
+  ratificada sobre una aserción débil y el bloqueo excesivo observado.
+
+## Reverificación transversal — 2026-12-12
+
+- **Contratos:** H005 incorpora referencias explícitas a feature008 para límites
+  HTTP, autenticación y exclusión de contexto en cuarentena; CLI/MCP conservan
+  validación compartida. Se distinguen GEMINI_API_KEY e INCIDENTOPS_API_KEY.
+- **Estados:** CI remota de feature007 aprobada; feature008 pendiente de
+  publicación. Fechas antiguas de reinicio del proveedor son evidencia histórica.
+- **Pruebas:** 373 aprobadas en 16.50 segundos, 65 advertencias y cobertura
+  99.54%; Ruff, Ruff S, YAML y Compose válidos. Sin cambios del núcleo ni fixture.
+- **Evaluación externa:** una petición nativa al juez gemini-3.8-flash sobre la
+  salida guardada devuelve 504 DEADLINE_EXCEEDED en 18.867 segundos, sin reintentos.
+  No se escribe feedback ni se reclasifican reportes; T015/T016 siguen pendientes.
+  Las etiquetas humanas, las veinte predicciones guardadas y el corpus dedicado
+  se conservan. EVALS_LOG.md y QA_SECURITY_LOG.md distinguen esta comprobación
+  de las evaluaciones adversariales completas sin juez.
+
+## H006 — Cierre de evaluación posterior y calibración — 2026-12-12
+
+- **Método:** juez gemini-3.5-flash-lite con rúbrica intacta y timeout60, sobre
+  inputs/outputs y contexto guardados. Sin reclasificación, reindexación ni
+  modificación de etiquetas humanas; dos comprobaciones previas separadas de
+  veinte valoraciones definitivas persistidas en MLflow.
+- **Resultados:** baseline y agente completan10/10, cero errores y media0.900.
+  Modelo, rúbrica y huellas quedan identificados con parámetros posthoc;
+  judge_stage=complete en ambas corridas originales.
+- **Calibración:** TP8/TN0/FP1/FN1, acuerdo80%, Kappa -0.1111; falsos positivo
+  y negativo en TRIAGE-08 y TRIAGE-04. No se modifican expectativas para mejorar
+  cifras. Se documentan sesgo de modelo compartido y referencia humana asistida.
+- **Reproducibilidad:** restauración LF preserva el dataset original byte a byte;
+  .gitattributes fija ese formato. GEMINI_JUDGE_MODEL actualizado en configuración
+  local y ejemplo, sin cambios productivos. Se verifican hashes, veinte assessments,
+  ocho incidentes/embeddings y ausencia de secretos en trazas.
+- **Validación:**45 pruebas de evaluación pasan con17 advertencias; la suite global
+  previa permanece en373 y cobertura99.54%. T015/T016 completadas; EVALS_LOG.md
+  conserva evidencia y límites. La ejecución remota de feature008 sigue pendiente.
+
+## H007 — Verificación remota de calidad — 2026-12-12
+
+- **Ejecución:** 49062532193, commit 652464b, PR #2; todos los pasos del Quality Gate
+  finalizan correctamente. Enlace: https://github.com/jcelemin7/incidentops-semana1/actions/runs/49062532193
+- **Resultados CI:** 373 pruebas, 16.91 segundos, cobertura 99.59% en Python 3.12.
+  Dependencias bloqueadas, fronteras, Ruff S y Compose comprobados.
+- **Comparabilidad:** local Python 3.14 mantiene 99.54%; models.py contabiliza 37
+  sentencias frente a 96 en CI. Núcleo y ramas permanecen intactos; se conservan
+  ambas mediciones con su entorno. El estado pendiente anterior queda cerrado
+  mediante evidencia real en QA_SECURITY_LOG.md y feature008.

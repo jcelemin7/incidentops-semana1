@@ -106,3 +106,9 @@ Soporte registra y audita sin levantar un servidor HTTP.
 - Las credenciales y los datos reales no forman parte de las pruebas.
 - El origen compartido se configura con DATABASE_URL; no se crean semillas automáticamente.
 - No se añade reconstrucción general del historial de cambios ni fusión automática de incidentes.
+
+## Evolución de seguridad HTTP — H007
+
+`../008-security-hardening-gates/spec.md` añade autenticación opcional para todas
+las operaciones de incidentes y límites REST ID64/título200/reporte4000; SLA admite
+ID64. Se preservan validación de negocio, fechas, persistencia y contratos CLI/MCP.

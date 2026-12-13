@@ -1,6 +1,6 @@
 # Constitución de IncidentOps
 
-**Estado:** Vigente · **Versión:** 3.2.0 · **Actualizada:** 2026-12-12
+**Estado:** Vigente · **Versión:** 3.3.0 · **Actualizada:** 2026-12-12
 
 Define los principios de dominio, arquitectura y calidad del proyecto. `AGENTS.md` conserva las instrucciones operativas de contribución; el [roadmap](ROADMAP.md) describe los hitos de producto.
 
@@ -87,3 +87,20 @@ la observabilidad opt-in puede residir en adaptadores secundarios con importaci�
 diferida de MLflow; desactivada no importa el SDK ni realiza E/S. Las evaluaciones
 adversariales de seguridad usan scorers deterministas, sin modelo juez. Se exige
 cobertura mínima de 80% sobre dominio y aplicación en CI, con aserciones de negocio.
+
+## 5. Fronteras de confianza y mínimo privilegio
+
+La versión 3.3.0 amplía H007 según [ADR-009](adr/009-estrategia-seguridad-y-guardrails-en-adaptadores.md).
+Los adaptadores de IA deben delimitar reportes e historial como datos no confiables
+y excluir candidatos contaminados sin bloquear candidatos limpios. Ante inyección
+detectada, los casos críticos reconocidos por el baseline deben conservar severidad
+y enrutamiento mediante reutilización de las reglas puras, sin duplicarlas.
+
+HTTP puede imponer límites más estrictos que la validación compartida, documentando
+la evolución y preservando CLI/MCP. La exposición compartida exige autenticación;
+el modo local compatible sin clave permanece abierto y no constituye una
+configuración protegida. Salud pública no debe revelar secretos y los errores
+inesperados deben responder con un mensaje genérico. El runtime debe ejecutarse
+sin privilegios. CI comprueba análisis de seguridad de producción, pruebas
+negativas y cobertura del núcleo. Estas medidas no modifican reglas de triaje o SLA
+ni garantizan protección universal frente a instrucciones maliciosas.

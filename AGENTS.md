@@ -12,6 +12,7 @@ Run from the repository root:
 - `uv run pytest -v`: run deterministic acceptance and regression checks.
 - `uv run pytest -v --cov=src/domain --cov=src/application --cov-report=term-missing --cov-fail-under=80`: enforce core coverage.
 - `uv run ruff check src/ evals/ tests/`: check style and architectural imports.
+- `uv run ruff check --select S src/`: check production security findings.
 - `uv run uvicorn src.adapters.inbound.api.app:create_app --factory --host 127.0.0.1`: start REST.
 - `uv run incidentops triage --incident-id INC-1 --text "Reporte" --json`: classify without persistence.
 - `uv run incidentops health`: check actual database access.
@@ -39,3 +40,8 @@ Use concise Spanish commit subjects describing behavior. PRs explain changes, va
 ## Security & Configuration
 
 Keep credentials, environments and local data out of Git. Configure explicit CORS origins through `INCIDENTOPS_CORS_ORIGINS`. DATABASE_URL selects SQLite or PostgreSQL; absence means memory. Use `.env.example` for Compose configuration. Use synthetic incidents.
+
+ADR-009 places security controls in adapters. REST limits ID/title/report to
+64/200/4000 characters; CLI/MCP retain shared limits. Configure `INCIDENTOPS_API_KEY`
+for shared access; `/health` stays public. Docker runs as appuser; production
+excludes MLflow, while the optional tracing target includes the eval group.

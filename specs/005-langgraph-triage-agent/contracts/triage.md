@@ -6,14 +6,21 @@ REST conserva `POST /api/v1/incidents/triage` y el alias `POST /triage`.
 CLI conserva `incidentops triage --incident-id ID --text TEXTO --json` y stdin.
 MCP conserva `triage_incident(incident_id, raw_text)`.
 
+La [evolución de seguridad H007](../../008-security-hardening-gates/contracts/security.md)
+añade autenticación HTTP cuando hay clave configurada y límites REST
+ID64/título200/reporte4000. La validación compartida de CLI/MCP permanece
+ID128/reporte10000. Las referencias representan candidatos limpios utilizables;
+el historial en cuarentena se excluye también del respaldo. Los campos de salida
+no cambian.
+
 Los seis campos anteriores permanecen; se agregan:
 
 ```json
 {"strategy": "langgraph_agent", "similar_incident_ids": ["INC-HISTORICAL"]}
 ```
 
-HTTP 200 y CLI exit 0 también representan éxito con respaldo. Ausencia de clave
-o fallo de IA devuelve `heuristic_fallback`; ausencia de clasificador inyectado
+HTTP 200 y CLI exit 0 también representan éxito con respaldo. Ausencia de
+`GEMINI_API_KEY` o fallo de IA devuelve `heuristic_fallback`; ausencia de clasificador inyectado
 mantiene `heuristic`. No se persiste el reporte.
 
 ## Registro

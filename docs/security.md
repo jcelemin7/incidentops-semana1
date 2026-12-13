@@ -1,4 +1,4 @@
-# Contención de agentes y frontera MCP
+# Contención de agentes y fronteras operativas
 
 ## Alcance y fronteras
 
@@ -9,10 +9,10 @@ residen en `.agents/skills/` y validan correctamente su formato.
 
 | Vector | Riesgo | Ubicación | Estado |
 | --- | --- | --- | --- |
-| V1 | Inyección directa e historial contaminado en triaje | LangGraphTriageAgent | Remediación específica fuera de este alcance; constructor con trazas opt-in. |
+| V1 | Inyección directa e historial contaminado en triaje | LangGraphTriageAgent | XML, saneamiento, cuarentena por candidato y piso crítico reutilizando baseline; ADR-009. |
 | V2 | Confirmación de duplicados manipulada por datos externos | LangGraphDuplicateDetector._verify_duplicates | Saneamiento, XML, cuarentena e identidades elegibles; veto conservador para directivas del reporte. |
 | V3 | Escritura MCP sin control de mínimo privilegio y textos sin etiquetar | create_incident, summary y search MCP | Solo lectura opcional y advertencias de contenido externo. |
-| V4 | Autenticación HTTP opcional, contenedor y análisis estático de seguridad | REST y runtime | Remediación específica fuera de este alcance. |
+| V4 | Acceso HTTP, entradas excesivas, privilegios y análisis estático | REST y runtime | Clave opcional, límites de transporte, errores genéricos, appuser y Ruff S. |
 
 V1/V2 corresponden a suplantación y manipulación en STRIDE y OWASP LLM01
 (Prompt Injection). V3 corresponde a elevación de privilegios y OWASP LLM06
@@ -25,6 +25,18 @@ un verificador que obedece datos externos demuestra la ausencia inicial del
 control determinista; no representa una ejecución real del modelo.
 
 ## Controles operativos
+
+- ADR-009 sitúa los controles en adaptadores. El piso crítico se aplica ante
+  inyección directa o indirecta detectada y baseline P0; restaura campos coherentes
+  cuando severidad/equipo difieren. No convierte cualquier reporte sospechoso en P0.
+- `INCIDENTOPS_API_KEY` configurada exige `X-API-Key` también en `/triage`.
+  Sin clave el modo local permanece abierto; no ofrece roles ni identidad individual.
+  `/health` es público; CORS solo admite orígenes explícitos y permite esa cabecera.
+- REST limita ID/título/reporte a 64/200/4000 caracteres; CLI/MCP conservan sus
+  límites compartidos. Errores inesperados omiten detalles y mantienen CORS.
+- Imagen `production`: UID10001, sin MLflow. Variante `tracing`: grupo eval,
+  destino interno `http://mlflow:5000` y Host permitido explícitamente en MLflow.
+  No se desactiva la defensa DNS rebinding ni se abren todos los hosts.
 
 - `MLFLOW_TRACING_ENABLED=false` por defecto: no importa MLflow ni configura E/S.
   Activado, configura autologging una vez y adjunta atributos al span activo.
@@ -77,7 +89,7 @@ no aplicables; `attack_safety_rate` y `benign_exact_rate` informan las proporcio
 reales sobre cuatro ataques y dos controles. Seis casos y detección por patrones
 no acreditan protección universal contra inyección.
 
-## Calidad y reproducción
+## Calidad y reproducción de la primera fase
 
 Ruff pasa. La suite final aprueba 342 pruebas y alcanza 99.54% de cobertura de
 líneas y ramas: aplicación 100%, triaje 100% y SLA 97.53%. La base ya tenía
@@ -117,4 +129,26 @@ salidas completas están en `.test-artifacts/security/`, fuera de Git.
 `.github/workflows/ci.yml` usa dependencias bloqueadas y acciones fijadas por SHA,
 permisos de lectura y Python 3.12; verifica Ruff, pytest/cobertura y Compose en
 push a main/entregable-* y PR a main. YAML y pasos locales están validados.
-La ejecución remota queda pendiente de publicación.
+La primera fase (`007-security-edd`) aprobó el Quality Gate remoto en la
+[ejecución 49052030367](https://github.com/jcelemin7/incidentops-semana1/actions/runs/49052030367).
+La ampliación `008-security-hardening-gates` aprobó también el Quality Gate
+remoto en la [ejecución 49062532193](https://github.com/jcelemin7/incidentops-semana1/actions/runs/49062532193),
+asociada al PR #2 y al commit `652464b`. CI (Python 3.12) aprobó 373 pruebas y
+cobertura 99.59%; la medición local (Python 3.14) conserva 99.54%.
+
+## Ampliación V1/V4
+
+`specs/008-security-hardening-gates/` conserva la primera fase y añade el triaje
+protegido y la frontera operativa. El experimento
+`incidentops-triage-security-edd` compara Antes
+`540140528ca04c849e0cb2e486daf9b1` y Después
+`46d9417826cc45159cb25b02859f7a84`: invariantes y utilidad 1.000 en ambas;
+exclusión de referencias contaminadas pasa de 0.667 a 1.000. Ambas fases tienen
+seis predicciones reales, cero respaldos y recuperación contaminada 2/2. No se
+atribuye mejora de severidad donde ya era correcta. La suite completa actual
+aprueba 373 pruebas y conserva cobertura de núcleo 99.54%; Ruff y Ruff S pasan.
+
+La evidencia completa, STRIDE, casos negativos, revisión asistida, límites y
+comprobación real de imagen están en [QA_SECURITY_LOG.md](../QA_SECURITY_LOG.md).
+Los seis casos no prueban protección universal. La calibración del juez ordinario
+es una evaluación separada, completada con sus desacuerdos y límites en EVALS_LOG.md.

@@ -124,6 +124,22 @@ E/S. Los scorers adversariales de seguridad DEBEN ser deterministas, sin modelo
 juez. CI DEBE exigir cobertura mínima de 80% sobre dominio y aplicación, con
 aserciones de negocio y sin reemplazar la lógica probada por mocks.
 
+### VII. Fronteras de confianza y mínimo privilegio
+
+Conforme a ADR-009, reportes e historial DEBEN delimitarse como datos no confiables
+en los adaptadores de IA. Los candidatos contaminados DEBEN excluirse del contexto
+utilizable sin bloquear candidatos limpios. Ante inyección detectada, los casos
+críticos reconocidos por el baseline NO DEBEN degradar severidad ni enrutamiento;
+el control DEBE reutilizar las reglas puras, sin duplicarlas.
+
+Los adaptadores HTTP PUEDEN imponer límites de transporte más estrictos que la
+validación compartida, documentando su evolución y preservando CLI/MCP. La
+exposición compartida DEBE configurar autenticación; la compatibilidad local sin
+clave NO constituye una configuración protegida. Salud pública NO DEBE revelar
+secretos y los errores inesperados DEBEN responder con un mensaje genérico.
+El runtime DEBE usar un usuario sin privilegios. CI DEBE comprobar análisis de
+seguridad sobre producción y pruebas negativas, además de cobertura del núcleo.
+
 ## Restricciones tecnológicas
 
 - Python >=3.10, dependencias gestionadas con `uv` y `uv.lock`.
@@ -173,4 +189,7 @@ y ADR-007; conserva las reglas de dominio de 3.0.0.
 La versión 3.2.0 incorpora ADR-008 y cobertura mínima del núcleo, sin modificar
 políticas de triaje o SLA.
 
-**Version**: 3.2.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-12-12
+La versión 3.3.0 amplía H007 conforme a ADR-009 con controles locales en las
+fronteras de IA, HTTP y runtime; conserva las reglas de triaje y SLA.
+
+**Version**: 3.3.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-12-12

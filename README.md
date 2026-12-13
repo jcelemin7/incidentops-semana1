@@ -116,7 +116,7 @@ conserva sus reglas.
 ## H005: triaje agéntico con respaldo determinista
 
 Con Gemini configurado, triaje y registro utilizan el mismo clasificador con
-historial opcional de hasta tres incidentes abiertos o resueltos. Sin clave,
+historial opcional de hasta tres incidentes abiertos o resueltos. Sin `GEMINI_API_KEY`,
 ante error/timeout o salida inválida, responden mediante las reglas existentes.
 Una caída del historial no impide clasificar el reporte.
 
@@ -138,8 +138,11 @@ Los reportes generados permanecen fuera de Git.
 H006 añade diez casos de triaje, comparación por severidad/equipo/estrategia y
 calibración con revisión humana. Ejecuta `uv run --env-file .env python -m evals.run_triage_eval`;
 la evidencia de resultados y calibración se conserva en `EVALS_LOG.md`.
-La implementación y las pruebas offline están verificadas. Las valoraciones
-del juez y la matriz de acuerdo permanecen pendientes de disponibilidad del proveedor.
+La implementación, las pruebas offline y la evaluación posterior de las salidas
+guardadas están verificadas. El juez `gemini-3.5-flash-lite` completó diez
+valoraciones por alternativa; la calibración humana asistida obtuvo 80% de acuerdo
+y Kappa -0.1111. Los desacuerdos y límites están registrados en `EVALS_LOG.md`;
+ese acuerdo no acredita al juez como único criterio de calidad.
 
 ## Seguridad y calidad
 
@@ -149,7 +152,7 @@ bloquea la creación desde MCP; las consultas marcan los textos externos como
 contenido no confiable. Los candidatos contaminados se ponen en cuarentena antes
 de verificar duplicados. Consulta [controles y evidencia](docs/security.md).
 
-El Quality Gate verifica Ruff, contratos, cobertura mínima de 80% del núcleo y
+El Quality Gate verifica Ruff, análisis de seguridad Ruff S, contratos, cobertura mínima de 80% del núcleo y
 Compose. Su configuración está en `.github/workflows/ci.yml`; los resultados
 locales y las limitaciones de la evaluación se describen en la documentación.
 
@@ -226,3 +229,18 @@ Ejecuta la demostración del cálculo de SLA y sus presupuestos por severidad:
 ```bash
 uv run python -m src.sla_calculator
 ```
+
+### Acceso HTTP y variante diagnóstica
+
+Para acceso compartido configura `INCIDENTOPS_API_KEY` localmente y envía
+`X-API-Key` en operaciones de incidentes, incluido `/triage`. Sin clave el modo
+local permanece abierto. `/health` es público. REST limita ID/título/reporte a
+64/200/4000 caracteres; CLI/MCP conservan la validación compartida. Define
+`INCIDENTOPS_CORS_ORIGINS` con orígenes explícitos para el frontend.
+
+La imagen predeterminada `production` usa appuser (UID10001) y excluye MLflow.
+Para diagnóstico configura `INCIDENTOPS_IMAGE_TARGET=tracing` y
+`MLFLOW_TRACING_ENABLED=true`, inicia MLflow del perfil eval y reconstruye API.
+Compose usa `http://mlflow:5000` dentro de su red; el laboratorio local continúa
+accesible en `http://localhost:5000`. No basta activar el flag en la imagen productiva.
+Consulta [seguridad](docs/security.md) y [bitácora de calidad](QA_SECURITY_LOG.md).
