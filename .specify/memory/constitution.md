@@ -118,6 +118,12 @@ tales. Sus expectativas permiten medir brechas, pero NO redefinen reglas
 productivas ni autorizan modificar el baseline para mejorar métricas. El éxito de
 las pruebas de evaluación NO implica exactitud perfecta del agente evaluado.
 
+ADR-008 permite observabilidad opt-in únicamente en adaptadores secundarios,
+con importación diferida de MLflow. Desactivada NO DEBE importar el SDK ni realizar
+E/S. Los scorers adversariales de seguridad DEBEN ser deterministas, sin modelo
+juez. CI DEBE exigir cobertura mínima de 80% sobre dominio y aplicación, con
+aserciones de negocio y sin reemplazar la lógica probada por mocks.
+
 ## Restricciones tecnológicas
 
 - Python >=3.10, dependencias gestionadas con `uv` y `uv.lock`.
@@ -164,4 +170,7 @@ Su aceptación NO acredita implementación ni pruebas de H005.
 La versión 3.1.0 añade evaluación aislada y calibración humana conforme a ADR-006
 y ADR-007; conserva las reglas de dominio de 3.0.0.
 
-**Version**: 3.1.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-12-10
+La versión 3.2.0 incorpora ADR-008 y cobertura mínima del núcleo, sin modificar
+políticas de triaje o SLA.
+
+**Version**: 3.2.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-12-12

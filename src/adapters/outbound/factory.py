@@ -3,6 +3,7 @@
 import os
 from threading import RLock
 
+from src.adapters.outbound.observability import configure_mlflow_tracing
 from src.adapters.outbound.postgres_repository import PostgresIncidentRepository
 from src.adapters.outbound.sqlite_repository import SQLiteIncidentRepository
 from src.application.ports import (
@@ -31,6 +32,7 @@ def create_incident_service(
     database_url: str | None = None,
 ) -> IncidentService:
     """Compone heurística local o detección semántica opcional sin filtrar SDKs."""
+    configure_mlflow_tracing()
     from src.adapters.outbound.langgraph_duplicate_detector import (
         HeuristicDuplicateDetector,
         LangGraphDuplicateDetector,

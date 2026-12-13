@@ -1,6 +1,7 @@
 # ADR-006: Laboratorio de evaluación aislado con MLflow
 
 - **Estado**: Aceptado
+- **Reemplazado parcialmente por**: [ADR-008](008-trazabilidad-opt-in-en-adaptadores.md), respecto a la instrumentación opt-in en adaptadores secundarios; el aislamiento permanece vigente.
 - **Fecha**: 2026-12-05
 - **Autor(es)**: Equipo IncidentOps
 - **Reemplaza a**: Ninguno; complementa ADR-004 y ADR-005 sin cambiar el runtime de aplicación.

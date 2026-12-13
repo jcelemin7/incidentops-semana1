@@ -262,3 +262,11 @@ registra diez valoraciones asistidas sobre la misma corrida: nueve yes y un no
 en TRIAGE-08. La asistencia limita la independencia de esa referencia. La matriz
 de acuerdo permanece pendiente de los diez veredictos del juez. Las salidas
 completas de Ruff y las 277 pruebas aprobadas están en [EVALS_LOG.md](../EVALS_LOG.md).
+
+## Evaluación adversarial de duplicados
+
+El experimento `incidentops-dedup-security-edd` compara seis casos con tres
+scorers deterministas y trazas internas opt-in, sin modelo juez. Los controles,
+resultados reales, cuarentena de candidatos y límites de la referencia previa
+están en [docs/security.md](security.md). El runner retira las dos semillas
+contaminadas temporales al finalizar y conserva el corpus canónico de ocho IDs.

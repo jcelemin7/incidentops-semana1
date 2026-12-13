@@ -1,6 +1,6 @@
 # Constitución de IncidentOps
 
-**Estado:** Vigente · **Versión:** 3.1.0 · **Actualizada:** 2026-12-10
+**Estado:** Vigente · **Versión:** 3.2.0 · **Actualizada:** 2026-12-12
 
 Define los principios de dominio, arquitectura y calidad del proyecto. `AGENTS.md` conserva las instrucciones operativas de contribución; el [roadmap](ROADMAP.md) describe los hitos de producto.
 
@@ -81,3 +81,9 @@ dominio ni el runtime productivo.
   se identifican expresamente. Permiten medir limitaciones, sin redefinir reglas
   productivas ni modificar el baseline para elevar puntuaciones. Las pruebas
   de evaluación aprobadas no implican exactitud perfecta del agente.
+
+La versión 3.2.0 incorpora [ADR-008](adr/008-trazabilidad-opt-in-en-adaptadores.md):
+la observabilidad opt-in puede residir en adaptadores secundarios con importación
+diferida de MLflow; desactivada no importa el SDK ni realiza E/S. Las evaluaciones
+adversariales de seguridad usan scorers deterministas, sin modelo juez. Se exige
+cobertura mínima de 80% sobre dominio y aplicación en CI, con aserciones de negocio.

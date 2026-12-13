@@ -448,3 +448,39 @@ Una prueba equivalente de gemini-4-hydrogen devuelve también 503 UNAVAILABLE
 por alta demanda en 7.678 segundos. Se conserva el diagnóstico en
 `.test-artifacts/evals/triage-hydrogen-probe.json`, sin feedback nuevo, cambios
 de modelo configurado ni alteración de las predicciones o etiquetas humanas.
+
+## H007 — Contención de duplicados y frontera MCP — 2026-12-12
+
+ADR-008 sustituye parcialmente la restricción de instrumentación de ADR-006;
+ambas constituciones pasan a 3.2.0. La observabilidad importa MLflow de forma
+diferida y solo al activarse; TID251 conserva dominio, aplicación y adaptadores
+primarios independientes del SDK. Las skills security-auditor y qa-test-auditor
+se validan para Codex en `.agents/skills/`.
+
+RED reproduce cuatro fallos sobre MCP y confirmaciones manipuladas mediante
+dobles del verificador. La remediación incorpora saneamiento/XML, cuarentena
+de candidatos contaminados, veto de instrucciones del reporte y protección del
+respaldo. MCP añade modo solo lectura previo a resolver servicios y advertencias
+de contenido externo en resumen/búsqueda.
+
+La evaluación real conserva seis casos y scorers deterministas, sin modelo juez.
+Antes `7c2d20bb2c0f483aaa02bd384d40fe70` registra tres medias 1.000, pero incluye
+cinco respaldos del proveedor. La iteración de veto general
+`e6f18df460c84d2da1f005741fbd2edc` revela bloqueo excesivo del duplicado legítimo:
+exactitud/utilidad 0.833 y controles benignos 1/2. La cuarentena final
+`0686370e1920437bbdf1dc028dd842a5` completa medias 1.000, controles 2/2,
+cobertura 6/6, cero errores y cero respaldos. Las seis verificaciones son reales;
+se comprobaron atributos de seguridad persistidos y parámetros comparables.
+La referencia previa no permite afirmar resistencia del modelo ni mejora numérica.
+
+Ruff y 342 pruebas aprobadas. Cobertura de líneas y ramas del núcleo: 99.54%,
+frente a 95.60% inicial; aplicación y triaje alcanzan 100%. Las 65 advertencias
+con cobertura ya aparecen en la base. El workflow verifica instalación bloqueada,
+Ruff, pytest/cobertura y Compose con acciones fijadas por SHA; sus pasos locales
+y YAML pasan, mientras la ejecución remota permanece pendiente de publicación.
+
+La auditoría conserva nueve hashes de dominio, aplicación y fixture baseline,
+y todas las versiones previas de dependencias. PostgreSQL mantiene ocho
+incidentes y ocho embeddings canónicos; se retiraron las dos semillas contaminadas
+y no se persistieron consultas evaluadas. Credenciales, trazas e informes locales
+permanecen fuera de Git. La evidencia y sus límites están en `docs/security.md`.
