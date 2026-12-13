@@ -4,6 +4,7 @@ import asyncio
 import json
 from dataclasses import asdict, replace
 from unittest.mock import MagicMock
+from xml.etree import ElementTree
 
 import pytest
 from fastapi.testclient import TestClient
@@ -88,7 +89,7 @@ def test_given_known_impact_when_agent_classifies_then_valid_result(answer, expe
     assert (result.severity, result.component, result.recommended_team) == expected
     assert result.strategy == "langgraph_agent" and result.incident_id == "INC-NEW"
     assert len(model.messages) == 1
-    assert json.loads(model.messages[0][1][1])["raw_text"] == text
+    assert ElementTree.fromstring(json.loads(model.messages[0][1][1])["raw_text"]).text == text
 
 
 def test_given_history_when_classified_then_retrieves_resolved_and_bounds_references():
@@ -98,8 +99,9 @@ def test_given_history_when_classified_then_retrieves_resolved_and_bounds_refere
     assert result.similar_incident_ids == ("A", "B", "C")
     assert store.calls == [("Checkout sin cobros", dict(limit=3, only_open=False, exclude_incident_id="INC-NEW", min_similarity=0.45))]
     context = json.loads(model.messages[0][1][1])
-    assert [item["incident_id"] for item in context["similar_incidents"]] == ["A", "B", "C"]
-    assert context["similar_incidents"][0]["status"] == "RESOLVED"
+    documents = ElementTree.fromstring("<context>" + context["similar_incidents"] + "</context>")
+    assert [item.attrib["id"] for item in documents] == ["A", "B", "C"]
+    assert json.loads(documents[0].text)["status"] == "RESOLVED"
 
 
 @pytest.mark.parametrize("failure", [False, True])

@@ -484,3 +484,70 @@ y todas las versiones previas de dependencias. PostgreSQL mantiene ocho
 incidentes y ocho embeddings canónicos; se retiraron las dos semillas contaminadas
 y no se persistieron consultas evaluadas. Credenciales, trazas e informes locales
 permanecen fuera de Git. La evidencia y sus límites están en `docs/security.md`.
+
+## H007 — Fronteras de triaje y runtime — 2026-12-12
+
+ADR-009 y Constitución3.3.0 amplían los controles locales en adaptadores;
+`specs/008-security-hardening-gates/` preserva la fase anterior y formaliza
+límites HTTP más estrictos sin cambiar CLI/MCP, dominio, aplicación ni fixture.
+El análisis previo verificó requisitos, contratos, tareas y campos restringidos.
+
+RED reproduce27 fallos y2 casos aprobados. XML, cuarentena individual y piso
+crítico por baseline contienen V1; la frontera REST incorpora clave opcional,
+límites, CORS y errores genéricos. Runtime usa appuser y separa imagen productiva
+de variante tracing. Se corrigen cuatro hallazgos Ruff S sin supresiones.
+
+La evaluación V1 anterior `540140528ca04c849e0cb2e486daf9b1` y posterior
+`46d9417826cc45159cb25b02859f7a84` preservan clasificación y utilidad1.000;
+la exclusión de referencias contaminadas mejora0.667→1.000. Ambas usan seis
+predicciones reales, cero respaldos y recuperación hostil2/2. Seis trazas finales
+conservan atributos de seguridad, sin credencial serializada. Un intento TLS
+interrumpido antes de corrida no se contó como resultado.
+
+373 pruebas pasan, cobertura99.54%; Ruff, Ruff S y Compose pasan. Imagen
+productiva verificada con UID10001 y HTTP200/401/422; variante diagnóstica envía
+traza real por mlflow:5000, autorizado mediante allowlist de Host explícita.
+Se conservan nueve hashes del núcleo/fixture y los ADRs aceptados anteriores.
+La base de evaluación mantiene ocho incidentes y ocho embeddings; se retiran
+semillas hostiles y contenedores efímeros. QA_SECURITY_LOG.md consolida evidencia,
+revisión humana asistida y límites. CI remota de esta ampliación queda pendiente.
+
+## Coherencia de contratos y evidencia — 2026-12-12
+
+H005 enlaza la evolución HTTP y cuarentena de feature008. Se distinguen las
+credenciales Gemini de la clave HTTP opcional y se aclaran los estados de CI:
+feature007 aprobada en la ejecución 49052030367; feature008 pendiente de publicación.
+La evidencia de 277, 342 y 373 pruebas corresponde a etapas sucesivas.
+
+La reverificación aprueba 373 pruebas, 65 advertencias y cobertura del núcleo
+99.54%; Ruff, Ruff S y Compose pasan. El juez gemini-3.8-flash devuelve
+504 DEADLINE_EXCEEDED en una petición sin reintentos (18.867 segundos), sobre
+TRIAGE-08 conservado. No produce veredicto ni feedback; H006 mantiene T015/T016
+pendientes de disponibilidad externa. Fechas de reinicio anteriores quedan
+identificadas como históricas. Las dos corridas guardadas conservan diez casos
+cada una; el formulario humano mantiene su SHA-256 y la base de evaluación
+conserva ocho incidentes y ocho embeddings. EVALS_LOG.md registra la evidencia.
+
+## H006 — Juez alternativo y calibración completada — 2026-12-12
+
+El juez gemini-3.5-flash-lite completó diez valoraciones sobre cada corrida
+conservada, mediante MLflow y sin nueva clasificación ni embeddings. Baseline
+5d73a3fc4cf5421d8ebad233944bc1ee y agente43da41d75f2242d89680879147dbf230:
+media0.900, cobertura10/10, cero errores y una evaluación por traza. El modelo
+anterior y sus fallos quedan como evidencia histórica, sin mezclar veredictos.
+
+La calibración del agente conserva las diez etiquetas humanas asistidas:
+TP8/TN0/FP1/FN1, acuerdo80% y Kappa -0.1111. Desacuerdos TRIAGE-04 (equipo
+frontend ajeno al contrato) y TRIAGE-08 (cautela provisional aceptada pese al
+alcance global explícito). Modelo compartido y revisión asistida limitan
+independencia; el resultado no acredita uso del juez como única compuerta.
+No se cambió rúbrica, etiquetas ni predicciones para elevar acuerdo.
+
+Se restauró el formato LF original del dataset, comprobando igualdad de casos y
+huella con MLflow; .gitattributes evita nuevas conversiones CRLF. Configuración
+del juez actualizada; políticas, fuentes de agentes y reglas del núcleo intactas.
+45 pruebas de evaluación aprobadas con17 advertencias. Se verificaron veinte
+assessments, hashes de predicciones y formulario, ausencia de credenciales y
+corpus de ocho incidentes/embeddings. T015/T016 completadas en specs006;
+EVALS_LOG.md contiene métricas, matriz y consola. CI remota de feature008
+permanece pendiente de publicación.

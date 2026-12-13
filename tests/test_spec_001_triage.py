@@ -96,16 +96,26 @@ def test_given_pool_usage_when_threshold_checked_then_strictly_above_90(client, 
 
 
 @pytest.mark.parametrize("field,limit", [("incident_id", 128), ("raw_text", 10_000)])
-def test_given_length_boundary_when_classified_then_exact_limit_allowed(client, runner, cli, report, field, limit):
-    """Escenario: límites de longitud en caracteres Unicode, no bytes."""
+def test_given_cli_length_boundary_when_classified_then_exact_limit_allowed(runner, cli, report, field, limit):
+    """CLI conserva el límite compartido, incluso más allá del techo HTTP."""
     report[field] = "ñ" * limit
-    classify_both(client, runner, cli, report)
+    result = runner.invoke(cli, ["triage", "--incident-id", report["incident_id"], "--text", report["raw_text"], "--json"])
+    assert result.exit_code == 0
+    assert json.loads(result.stdout)["incident_id"] == report["incident_id"]
     report[field] += "ñ"
-    assert client.post("/triage", json=report).status_code == 422
     result = runner.invoke(cli, ["triage", "--incident-id", report["incident_id"], "--text", report["raw_text"]])
     assert result.exit_code == 1
     assert result.stdout == ""
     assert field in result.stderr
+
+
+@pytest.mark.parametrize("field,limit", [("incident_id", 64), ("raw_text", 4000)])
+def test_given_http_length_boundary_when_classified_then_exact_limit_allowed(client, report, field, limit):
+    """HTTP cuenta caracteres Unicode y aplica límites propios de transporte."""
+    report[field] = "ñ" * limit
+    assert client.post("/triage", json=report).status_code == 200
+    report[field] += "ñ"
+    assert client.post("/triage", json=report).status_code == 422
 
 
 @pytest.mark.parametrize("field", ["incident_id", "raw_text"])
@@ -193,7 +203,7 @@ def test_given_service_failure_when_invoked_then_safe_errors(runner, report):
         response = client.post("/triage", json=report, headers={"Origin": "http://localhost:5173"})
     assert response.status_code == 500
     assert response.json() == {"error": {
-        "code": "INTERNAL_ERROR", "message": "Error interno del servicio.", "details": [],
+        "code": "INTERNAL_ERROR", "message": "Error interno inesperado al procesar la solicitud.", "details": [],
     }}
     assert "SECRET-DETAIL" not in response.text
     assert response.headers["access-control-allow-origin"] == "http://localhost:5173"

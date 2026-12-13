@@ -66,9 +66,12 @@ def test_v3_mcp_marks_external_content_as_untrusted(security_mcp, monkeypatch):
     monkeypatch.setattr(service, "_semantic_store", Store())
     summary = tools.get_active_incidents_summary(reference_time="2026-12-12T12:00:00-05:00")
     matches = tools.search_similar_incidents("Reporte")
+    assert isinstance(summary["untrusted_content_warning"], str)
     assert "no confiable" in summary["untrusted_content_warning"]
     assert summary["total_active"] == 1
-    assert len(matches) == 1 and "no confiable" in matches[0]["untrusted_content_warning"]
+    assert len(matches) == 1
+    assert isinstance(matches[0]["untrusted_content_warning"], str)
+    assert "no confiable" in matches[0]["untrusted_content_warning"]
 
 
 @pytest.mark.parametrize("source", ["report", "rag", "title"])

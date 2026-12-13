@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-10
 
-**Status**: Implemented; validación del juez y calibración humana pendientes
+**Status**: Implemented; evaluación real y calibración humana asistida completadas el 2026-12-12
 
 ## Objetivo
 

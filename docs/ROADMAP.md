@@ -43,8 +43,11 @@ degradaciones y conocer los desacuerdos del juez sin afectar datos operativos.
 
 ## H007 — Contención de entradas y calidad operacional
 
-Contener instrucciones maliciosas en la correlación de reportes, limitar las
-operaciones de escritura y distinguir datos externos de instrucciones confiables.
+Contener instrucciones maliciosas en el triaje y la correlación de reportes,
+limitar las operaciones de escritura y distinguir datos externos de instrucciones
+confiables. Proteger el acceso compartido, acotar entradas y ejecutar el servicio
+sin privilegios administrativos.
 
 **Resultado esperado:** decisiones auditables, controles benignos preservados y
-una compuerta automática de calidad con cobertura verificable del núcleo.
+una compuerta automática de calidad con cobertura verificable del núcleo,
+análisis de seguridad y evidencia reproducible de ataques y controles benignos.

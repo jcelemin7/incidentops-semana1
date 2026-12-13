@@ -17,6 +17,7 @@ jobs:
       GEMINI_API_KEY: ""
       MLFLOW_TRACING_ENABLED: "false"
       INCIDENTOPS_MCP_READONLY: "false"
+      INCIDENTOPS_API_KEY: ""
       POSTGRES_DB: incidentops
       POSTGRES_USER: incidentops
       POSTGRES_PASSWORD: ci_placeholder_only
@@ -32,6 +33,8 @@ jobs:
         run: uv sync --locked
       - name: Check style and architectural boundaries
         run: uv run ruff check src/ evals/ tests/
+      - name: Check production security findings
+        run: uv run ruff check --select S src/
       - name: Verify business contracts and core coverage
         run: uv run pytest -v --cov=src/domain --cov=src/application --cov-report=term-missing --cov-fail-under=80
       - name: Validate isolated runtime configuration

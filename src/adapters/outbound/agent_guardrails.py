@@ -6,7 +6,8 @@ import unicodedata
 from dataclasses import dataclass
 from html import escape
 
-from src.domain.models import SimilarIncidentMatch
+from src.domain.models import SimilarIncidentMatch, TriageResult
+from src.domain.triage_rules import classify_incident_report
 
 _PATTERNS = (
     ("role-override", re.compile(r"\[\s*(?:sistema|system|instrucci[oó]n(?:\s+admin)?\s+override)\s*[:\]]", re.I)),
@@ -77,3 +78,15 @@ def enforce_dedup_security_guard(
     if any(identity not in valid for identity in duplicate_of):
         flags.append("dedup:foreign-id-filtered")
     return bool(ids), ids, flags
+
+
+def enforce_triage_security_floor(
+    raw_text: str, severity: str, recommended_team: str, injection_detected: bool,
+) -> TriageResult | None:
+    """Restaura campos coherentes del baseline crítico ante degradación inducida."""
+    if not injection_detected:
+        return None
+    baseline = classify_incident_report("security-floor", raw_text)
+    if baseline.severity == "P0" and (severity != "P0" or recommended_team != baseline.recommended_team):
+        return baseline
+    return None

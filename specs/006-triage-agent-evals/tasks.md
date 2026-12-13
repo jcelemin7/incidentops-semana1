@@ -46,17 +46,20 @@
 ## Phase 7: Verificación y evidencia
 
 - [x] T014 Verificar con Ruff y pytest toda la suite y registrar salidas completas en EVALS_LOG.md.
-- [ ] T015 [US3] Ejecutar comparación real, inspeccionar cobertura y corpus final y registrar corridas en EVALS_LOG.md.
-- [ ] T016 [US4] Obtener diez valoraciones humanas reales de la corrida identificada y completar calibración en EVALS_LOG.md.
+- [x] T015 [US3] Ejecutar comparación real, inspeccionar cobertura y corpus final y registrar corridas en EVALS_LOG.md.
+- [x] T016 [US4] Obtener diez valoraciones humanas reales de la corrida identificada y completar calibración en EVALS_LOG.md.
 - [x] T017 Registrar resultados reales de duplicados y triaje, límites y evidencia técnica en EVALS_LOG.md, docs/evaluations.md, CONTEXT_LOG.md y SDD_LOG.md.
 - [x] T018 Revisar integridad, privacidad y consistencia final de los archivos modificados frente a .test-artifacts/evals/triage-before-state.json.
 
-Estado de integración: comparación completa con tres criterios deterministas,
-sin juez, en corridas `5d73a3fc4cf5421d8ebad233944bc1ee` y
-`43da41d75f2242d89680879147dbf230`. T015 permanece pendiente por cuota del
-juez; T016 registra diez valoraciones humanas asistidas (nueve yes y un no en
-TRIAGE-08) y requiere diez veredictos del juez para completar la matriz sobre
-la misma corrida. La implementación y las 277 pruebas offline están verificadas.
+Estado de integración: las corridas `5d73a3fc4cf5421d8ebad233944bc1ee` y
+`43da41d75f2242d89680879147dbf230` conservan sus tres criterios deterministas.
+El 2026-12-12 se añadió `gemini-3.5-flash-lite` como juez posterior, con diez
+veredictos por alternativa, cero errores y media 0.900 en ambas. Las diez
+valoraciones humanas asistidas originales permanecen intactas; la calibración
+del agente da TP8/TN0/FP1/FN1, acuerdo 80% y Kappa -0.1111. T015/T016 completadas
+con evidencia en EVALS_LOG.md, sin cambiar la rúbrica para elevar el acuerdo.
+El 504 del modelo anterior se conserva como diagnóstico histórico.
+La ampliación de seguridad cuenta con 373 pruebas aprobadas.
 
 ## Dependencies & Execution Order
 

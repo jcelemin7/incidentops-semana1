@@ -1,10 +1,11 @@
 """Factory REST y composición del caso de uso de triaje."""
 
+import hmac
 import os
 from collections.abc import Sequence
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Path, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -32,6 +33,13 @@ from src.bootstrap import IncidentServiceProvider, triage_service
 def _error_response(status: int, code: str, message: str, details: list) -> JSONResponse:
     body = ErrorResponse(error=ErrorBody(code=code, message=message, details=details))
     return JSONResponse(status_code=status, content=body.model_dump())
+
+
+def _verify_optional_api_key(x_api_key: str | None = Header(default=None, alias="X-API-Key")) -> None:
+    """Restringe operaciones si hay clave configurada; nunca refleja su valor."""
+    expected = os.getenv("INCIDENTOPS_API_KEY", "")
+    if expected and (x_api_key is None or not hmac.compare_digest(x_api_key.encode("utf-8"), expected.encode("utf-8"))):
+        raise HTTPException(status_code=401, detail="Acceso no autorizado.")
 
 
 def create_app(
@@ -69,6 +77,14 @@ def create_app(
         ]
         return _error_response(422, "VALIDATION_ERROR", "Entrada inválida.", details)
 
+    @application.exception_handler(HTTPException)
+    async def denied_request(request: Request, exc: HTTPException) -> JSONResponse:
+        return _error_response(exc.status_code, "UNAUTHORIZED", "Acceso no autorizado.", [])
+
+    @application.exception_handler(Exception)
+    async def internal_error(request: Request, exc: Exception) -> JSONResponse:
+        return _error_response(500, "INTERNAL_ERROR", "Error interno inesperado al procesar la solicitud.", [])
+
     @application.exception_handler(ValidationError)
     async def invalid_input(request: Request, exc: ValidationError) -> JSONResponse:
         return _error_response(422, "VALIDATION_ERROR", str(exc), exc.details)
@@ -87,8 +103,8 @@ def create_app(
         # autorizado también pueda leer las respuestas de fallo.
         try:
             return await call_next(request)
-        except Exception:
-            return _error_response(500, "INTERNAL_ERROR", "Error interno del servicio.", [])
+        except Exception as exc:
+            return await internal_error(request, exc)
 
     @application.get("/health", response_model=HealthResponse, responses={503: {"model": HealthResponse}})
     def health() -> JSONResponse:
@@ -100,11 +116,13 @@ def create_app(
 
     @application.post(
         "/api/v1/incidents/triage",
+        dependencies=[Depends(_verify_optional_api_key)],
         response_model=TriageResponse,
         responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
     )
     @application.post(
         "/triage",
+        dependencies=[Depends(_verify_optional_api_key)],
         response_model=TriageResponse,
         responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
     )
@@ -114,6 +132,7 @@ def create_app(
 
     @application.get(
         "/api/v1/incidents/summary",
+        dependencies=[Depends(_verify_optional_api_key)],
         response_model=SummaryResponse,
         responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
     )
@@ -123,6 +142,7 @@ def create_app(
 
     @application.post(
         "/api/v1/incidents",
+        dependencies=[Depends(_verify_optional_api_key)],
         status_code=201,
         response_model=IncidentCreatedResponse,
         responses={422: {"model": ErrorResponse}, 409: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
@@ -134,10 +154,11 @@ def create_app(
 
     @application.get(
         "/api/v1/incidents/{incident_id:path}/sla",
+        dependencies=[Depends(_verify_optional_api_key)],
         response_model=SLAEvaluationResponse,
         responses={404: {"model": ErrorResponse}, 422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
     )
-    def sla(incident_id: str, reference_time: str | None = None) -> SLAEvaluationResponse:
+    def sla(incident_id: str = Path(max_length=64), reference_time: str | None = None) -> SLAEvaluationResponse:
         return SLAEvaluationResponse.model_validate(services.get().evaluate_incident_sla(incident_id, reference_time))
 
     # El último middleware agregado es el más externo.
@@ -145,6 +166,6 @@ def create_app(
         CORSMiddleware,
         allow_origins=origins,
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_headers=["Content-Type", "X-API-Key"],
     )
     return application

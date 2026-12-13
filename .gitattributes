@@ -1,0 +1,2 @@
+# Preserve the dataset bytes used to identify saved MLflow runs across platforms.
+evals/datasets/triage_golden.json text eol=lf

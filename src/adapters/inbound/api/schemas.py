@@ -21,8 +21,8 @@ class HealthResponse(BaseModel):
 class TriageRequest(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    incident_id: str
-    raw_text: str
+    incident_id: str = Field(max_length=64)
+    raw_text: str = Field(max_length=4000)
 
 
 class _TriageFields(BaseModel):
@@ -83,9 +83,9 @@ class SummaryResponse(BaseModel):
 class CreateIncidentRequest(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    title: str
-    raw_text: str
-    incident_id: str | None = None
+    title: str = Field(max_length=200)
+    raw_text: str = Field(max_length=4000)
+    incident_id: str | None = Field(default=None, max_length=64)
     created_at: str | None = None
     status: IncidentStatus = "OPEN"
     resolved_at: str | None = None

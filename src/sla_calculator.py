@@ -29,7 +29,8 @@ def _run_demo() -> None:
             severity=severity, status="OPEN", created_at=start,
         )
         result = evaluate_sla_status(incident, end)
-        assert result.elapsed_minutes == expected, (label, result.elapsed_minutes, expected)
+        if result.elapsed_minutes != expected:
+            raise RuntimeError(f"Resultado SLA inesperado en la demostración: {label}")
         print(f"OK | {label}: {result.elapsed_minutes} min (esperados: {expected})")
 
 
