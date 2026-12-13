@@ -16,6 +16,9 @@ pytest-cache-files-*/
 *.sqlite*
 .pytest_cache/
 .ruff_cache/
+.coverage*
+htmlcov/
+coverage.xml
 .vscode/
 .codex/config.toml
 mlruns/

@@ -141,6 +141,18 @@ la evidencia de resultados y calibración se conserva en `EVALS_LOG.md`.
 La implementación y las pruebas offline están verificadas. Las valoraciones
 del juez y la matriz de acuerdo permanecen pendientes de disponibilidad del proveedor.
 
+## Seguridad y calidad
+
+La observabilidad se activa explícitamente mediante `MLFLOW_TRACING_ENABLED=true`
+con las dependencias de evaluación instaladas. `INCIDENTOPS_MCP_READONLY=true`
+bloquea la creación desde MCP; las consultas marcan los textos externos como
+contenido no confiable. Los candidatos contaminados se ponen en cuarentena antes
+de verificar duplicados. Consulta [controles y evidencia](docs/security.md).
+
+El Quality Gate verifica Ruff, contratos, cobertura mínima de 80% del núcleo y
+Compose. Su configuración está en `.github/workflows/ci.yml`; los resultados
+locales y las limitaciones de la evaluación se describen en la documentación.
+
 ## Flujo de especificación y calidad
 
 La Constitución vigente está en `docs/constitution.md` y su representación para

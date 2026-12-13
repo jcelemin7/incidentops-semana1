@@ -1,0 +1,38 @@
+name: Quality Gate
+
+"on":
+  push:
+    branches: [main, "entregable-*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GEMINI_API_KEY: ""
+      MLFLOW_TRACING_ENABLED: "false"
+      INCIDENTOPS_MCP_READONLY: "false"
+      POSTGRES_DB: incidentops
+      POSTGRES_USER: incidentops
+      POSTGRES_PASSWORD: ci_placeholder_only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: latest-known
+          require-checksums: true
+          enable-cache: true
+          python-version: "3.12"
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Check style and architectural boundaries
+        run: uv run ruff check src/ evals/ tests/
+      - name: Verify business contracts and core coverage
+        run: uv run pytest -v --cov=src/domain --cov=src/application --cov-report=term-missing --cov-fail-under=80
+      - name: Validate isolated runtime configuration
+        run: docker compose --profile eval config -q

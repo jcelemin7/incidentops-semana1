@@ -577,3 +577,34 @@ dataset y la variabilidad del proveedor limitan la generalización de las métri
   la cuota de este modelo y su integración con MLflow siguen sin verificarse.
   La prueba equivalente de gemini-4-hydrogen devuelve también 503 por alta
   demanda en 7.678 segundos, sin feedback ni cambios de configuración.
+
+## H007 — Observabilidad y contención de entradas — 2026-12-12
+
+- **Decisión y contratos:** ADR-008 habilita instrumentación opt-in en outbound
+  y conserva el aislamiento de ADR-006. Ambas constituciones 3.2.0 y
+  `specs/007-security-edd/` describen el alcance. Las skills security-auditor y
+  qa-test-auditor tienen frontmatter validado y procedimientos reutilizables.
+- **RED:** cuatro fallos y una prueba aprobada reproducen ausencia de controles
+  MCP y confirmaciones de duplicados manipuladas con un verificador controlado.
+  La traza de contrato `tr-12f340e591c7b3ea5fd05779186e8fbb` conserva nodos
+  retrieve_candidates/verify_duplicates en MLflow sin llamadas de IA.
+- **GREEN y revisión:** saneamiento, delimitación XML y veto determinista se
+  complementan con cuarentena para evitar bloqueo excesivo. MCP rechaza escrituras
+  en modo solo lectura antes de validar y marca resultados externos. Se agregan
+  65 pruebas: 29 de seguridad y 36 de calidad, conservando reglas reales bajo prueba.
+- **Integración real:** Antes `7c2d20bb2c0f483aaa02bd384d40fe70` y final
+  `0686370e1920437bbdf1dc028dd842a5` comparten dataset y ocho parámetros.
+  Las tres medias finales son 1.000, cobertura 6/6, seguridad 4/4 y utilidad 2/2,
+  con cero respaldos y seis spans de seguridad persistidos. La referencia previa
+  incluye cinco respaldos y no demuestra resistencia del modelo. Se conserva la
+  iteración de veto general que redujo controles benignos a 1/2; un caso RED
+  adicional verifica el problema antes de remediarlo mediante cuarentena.
+- **Calidad:** Ruff pasa; 342 pruebas aprobadas y cobertura de líneas/ramas
+  99.54% frente a 95.60% inicial. Aplicación y triaje alcanzan 100%. Las
+  advertencias con cobertura siguen siendo 65 como en la base. El Quality Gate
+  local y la sintaxis YAML pasan; ejecución de GitHub Actions remota pendiente.
+- **Integridad:** nueve hashes del núcleo/fixture y versiones previas del lock
+  preservados. La base de evaluación conserva ocho filas y ocho embeddings,
+  sin consultas ni semillas contaminadas remanentes. La revisión no detecta
+  credenciales ni contenido personal en los cambios. Informes completos y trazas
+  quedan fuera de Git; `docs/security.md` presenta resultados y limitaciones.

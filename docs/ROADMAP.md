@@ -40,3 +40,11 @@ Contrastar periódicamente los veredictos automáticos con valoraciones humanas.
 
 **Resultado esperado:** disponer de comparaciones reproducibles, identificar
 degradaciones y conocer los desacuerdos del juez sin afectar datos operativos.
+
+## H007 — Contención de entradas y calidad operacional
+
+Contener instrucciones maliciosas en la correlación de reportes, limitar las
+operaciones de escritura y distinguir datos externos de instrucciones confiables.
+
+**Resultado esperado:** decisiones auditables, controles benignos preservados y
+una compuerta automática de calidad con cobertura verificable del núcleo.

@@ -10,6 +10,7 @@ Run from the repository root:
 
 - `uv sync --locked`: install locked dependencies and the editable CLI.
 - `uv run pytest -v`: run deterministic acceptance and regression checks.
+- `uv run pytest -v --cov=src/domain --cov=src/application --cov-report=term-missing --cov-fail-under=80`: enforce core coverage.
 - `uv run ruff check src/ evals/ tests/`: check style and architectural imports.
 - `uv run uvicorn src.adapters.inbound.api.app:create_app --factory --host 127.0.0.1`: start REST.
 - `uv run incidentops triage --incident-id INC-1 --text "Reporte" --json`: classify without persistence.
@@ -23,13 +24,13 @@ Keep experimental SDKs outside production layers and generated reports out of Gi
 
 ## Coding Style & Naming Conventions
 
-Use four spaces, `snake_case` functions, `PascalCase` classes, uppercase constants, type annotations and Spanish docstrings. Dependencies point inward: adapters → application → domain. Keep SQL and drivers in outbound adapters. Follow hierarchical Ruff rules; preserve legacy contracts.
+Use four spaces, `snake_case` functions, `PascalCase` classes, uppercase constants, type annotations and Spanish docstrings. Dependencies point inward: adapters → application → domain. Keep SQL and drivers in outbound adapters. ADR-008 permits lazy MLflow tracing there only when `MLFLOW_TRACING_ENABLED=true`; tracing defaults to false. `INCIDENTOPS_MCP_READONLY=true` blocks MCP writes before resolving services; summary/search outputs mark external content as untrusted. Follow hierarchical Ruff rules; preserve legacy contracts.
 
 ADR-005 permits AI classification through `TriageClassifierPort`; preserve deterministic rules as fallback. Retrieval is optional context, distinct from duplicate verification. Validate before AI or storage; keep triage available without database access.
 
 ## Testing Guidelines
 
-Use pytest, Given/When/Then, TestClient, CliRunner and MCP clients in `tests/test_spec_*.py` and `tests/test_week3_mcp_and_dedup_agent.py`. Isolate databases, clocks, credentials and AI doubles; cover interface parity, SLA, identity, semantic verification and fallback. Local tests require neither external AI nor PostgreSQL/Docker. Validate real integration separately. Never regenerate `tests/fixtures/triage_baseline.json` to hide regressions. Triage CLI content errors use exit 1; syntax/source errors use exit 2. No coverage threshold is configured.
+Use pytest, Given/When/Then, TestClient, CliRunner and MCP clients in `tests/test_spec_*.py` and `tests/test_week3_mcp_and_dedup_agent.py`. Isolate databases, clocks, credentials and AI doubles; cover interface parity, SLA, identity, semantic verification and fallback. Local tests require neither external AI nor PostgreSQL/Docker. Validate real integration separately. Never regenerate `tests/fixtures/triage_baseline.json` to hide regressions. Triage CLI content errors use exit 1; syntax/source errors use exit 2. CI requires at least 80% core coverage; coverage measures branches as well as statements.
 
 ## Commit & Pull Request Guidelines
 

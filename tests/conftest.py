@@ -16,6 +16,8 @@ from src.application.services import IncidentService
 def isolate_ai_credentials(monkeypatch):
     """Ninguna prueba hereda credenciales reales del entorno de ejecución."""
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("MLFLOW_TRACING_ENABLED", "false")
+    monkeypatch.setenv("INCIDENTOPS_MCP_READONLY", "false")
 
 
 @pytest.fixture
